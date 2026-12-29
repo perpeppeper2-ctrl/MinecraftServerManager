@@ -55,7 +55,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app-core"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "serde",
@@ -556,7 +556,7 @@ dependencies = [
 
 [[package]]
 name = "database"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "rusqlite",
@@ -1686,7 +1686,7 @@ dependencies = [
 
 [[package]]
 name = "launcher-core"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "serde",
@@ -1849,7 +1849,7 @@ checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
 
 [[package]]
 name = "minecraft-server-manager-desktop"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "app-core",
  "chrono",
@@ -2925,7 +2925,7 @@ dependencies = [
 
 [[package]]
 name = "server-core"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "app-core",
  "chrono",
@@ -2941,7 +2941,7 @@ dependencies = [
 
 [[package]]
 name = "server-fabric"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "app-core",
  "serde",

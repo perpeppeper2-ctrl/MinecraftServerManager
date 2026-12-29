@@ -183,28 +183,16 @@ impl ServerProcessManager {
             .to_string();
 
         // Build safe argument array — never concatenate shell strings.
-        // Apply low-pause G1GC tuning flags (Aikar-style, safe for 1-3 GB+ heaps).
+        // Apply Generational ZGC (Java 21+) for sub-millisecond GC pauses and smoother FPS/MSPT.
         let mut cmd = Command::new(&cfg.java_path);
         cmd.arg(format!("-Xms{}M", cfg.ram_min_mb))
             .arg(format!("-Xmx{}M", cfg.ram_max_mb))
             .args([
-                "-XX:+UseG1GC",
-                "-XX:+ParallelRefProcEnabled",
-                "-XX:MaxGCPauseMillis=50",
-                "-XX:+UnlockExperimentalVMOptions",
+                "-XX:+UseZGC",
+                "-XX:+ZGenerational",
+                "-XX:+AlwaysPreTouch",
                 "-XX:+DisableExplicitGC",
-                "-XX:G1NewSizePercent=30",
-                "-XX:G1MaxNewSizePercent=40",
-                "-XX:G1HeapRegionSize=8M",
-                "-XX:G1ReservePercent=20",
-                "-XX:G1HeapWastePercent=5",
-                "-XX:G1MixedGCCountTarget=4",
-                "-XX:InitiatingHeapOccupancyPercent=15",
-                "-XX:G1MixedGCLiveThresholdPercent=90",
-                "-XX:G1RSetUpdatingPauseTimePercent=5",
-                "-XX:SurvivorRatio=32",
                 "-XX:+PerfDisableSharedMem",
-                "-XX:MaxTenuringThreshold=1",
             ])
             .arg("-jar")
             .arg(&jar_name)

@@ -1384,8 +1384,12 @@ pub(crate) fn start_e4mc_for_dir(
     let _child = new_hidden_command(java_exe)
         .current_dir(e4_dir)
         .args([
-            "-Xms64M",
+            "-Xms128M",
             "-Xmx256M",
+            "-XX:+UseZGC",
+            "-XX:+ZGenerational",
+            "-XX:+DisableExplicitGC",
+            "-XX:+AlwaysPreTouch",
             "-jar",
             &jar.to_string_lossy(),
             "nogui",
@@ -2137,6 +2141,10 @@ pub(crate) fn start_geyser_standalone_for_dir(
         .args([
             "-Xms256M",
             "-Xmx512M",
+            "-XX:+UseZGC",
+            "-XX:+ZGenerational",
+            "-XX:+DisableExplicitGC",
+            "-XX:+AlwaysPreTouch",
             "-jar",
             &jar_path.to_string_lossy(),
             "--nogui",

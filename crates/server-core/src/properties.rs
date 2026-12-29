@@ -38,7 +38,7 @@ impl ServerPropertiesConfig {
             white_list: true,
             enforce_whitelist: true,
             view_distance: 8,
-            simulation_distance: 6,
+            simulation_distance: 5,
             difficulty: "normal".to_string(),
             gamemode: "survival".to_string(),
             pvp: true,
@@ -63,6 +63,10 @@ impl ServerPropertiesConfig {
             ("gamemode", self.gamemode.clone()),
             ("pvp", bool_str(self.pvp).to_string()),
             ("spawn-protection", self.spawn_protection.to_string()),
+            ("pause-when-empty-seconds", "0".to_string()),
+            ("region-file-compression", "lz4".to_string()),
+            ("sync-chunk-writes", "false".to_string()),
+            ("entity-broadcast-range-percentage", "75".to_string()),
         ]
     }
 }

@@ -7,6 +7,7 @@ import type {
   ServerPingResult,
   ServerPropertiesConfig,
 } from '../types/ipc';
+import { ServerStateBeacon } from '../components/VoxelEffects';
 
 interface ServersPageProps {
   instances: ServerInstanceView[];
@@ -137,6 +138,7 @@ export function ServersPage({
                 </div>
                 <div className="inline-actions">
                   <span className={`pill ${statusPillClass(rt.state)}`}>
+                    <ServerStateBeacon state={rt.state} />
                     {rt.state.toUpperCase()}
                     {rt.pid ? ` (PID ${rt.pid})` : ''}
                   </span>

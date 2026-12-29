@@ -40,6 +40,17 @@ import { HorizonSoloPage } from '../pages/HorizonSoloPage';
 import { AiAssistantPage } from '../pages/AiAssistantPage';
 import { RemoteDevicesPage } from '../pages/RemoteDevicesPage';
 import { MobileCrossplayPage } from '../pages/MobileCrossplayPage';
+import {
+  EmeraldParticles,
+  ServerStateBeacon,
+  VoxelLoader,
+} from '../components/VoxelEffects';
+import {
+  loadSoundPrefs,
+  playUiSound,
+  saveSoundPrefs,
+  type SoundPrefs,
+} from '../utils/sound';
 
 type PageId =
   | 'dashboard'
@@ -211,6 +222,46 @@ export function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [soundPrefs, setSoundPrefs] = useState<SoundPrefs>(() => loadSoundPrefs());
+
+  const [systemReducedMotion, setSystemReducedMotion] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  );
+  const [forceMotion, setForceMotion] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('msm_force_motion_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const onChange = (event: MediaQueryListEvent) => setSystemReducedMotion(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Respect Windows "reduce motion" by default; the user can explicitly opt in
+  // to full in-app motion from Settings when their OS has animations turned off.
+  const reducedMotion = systemReducedMotion && !forceMotion;
+
+  const updateForceMotion = (next: boolean) => {
+    setForceMotion(next);
+    try {
+      window.localStorage.setItem('msm_force_motion_v1', next ? '1' : '0');
+    } catch {
+      // Ignore storage errors (private mode, etc.).
+    }
+  };
+
+  const updateSoundPrefs = (next: SoundPrefs) => {
+    setSoundPrefs(next);
+    saveSoundPrefs(next);
+  };
 
   const loadData = useCallback(async () => {
     if (!isTauriRuntime()) {
@@ -247,25 +298,47 @@ export function App() {
   const handleModeChange = async (mode: PerformanceMode) => {
     if (!isTauriRuntime()) return;
     setError(null);
+    playUiSound('click', soundPrefs);
     try {
       await invoke<string>('set_performance_mode', { mode });
       await loadData();
+      playUiSound('success', soundPrefs);
     } catch (err) {
       setError(String(err));
+      playUiSound('error', soundPrefs);
     }
   };
+
+  const visualMode: PerformanceMode = status?.performanceMode ?? 'performance';
+  const aggregateServerState = instances.some((s) => s.runtime.state === 'online')
+    ? 'online'
+    : instances.some((s) =>
+          ['starting', 'stopping', 'preparing'].includes(s.runtime.state)
+        )
+      ? 'starting'
+      : instances.some((s) => s.runtime.state === 'failed')
+        ? 'failed'
+        : 'offline';
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activePage) ?? NAV_ITEMS[0];
   const isTauri = isTauriRuntime();
 
   return (
-    <div className="layout">
+    <div
+      className="layout"
+      data-visual-mode={visualMode}
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+    >
+      <EmeraldParticles mode={visualMode} />
       <aside className="sidebar" aria-label="เมนูหลัก">
         <div className="brand">
           <div className="brand-block" aria-hidden="true" />
           <div>
             <h1>Minecraft Server Manager</h1>
-            <span>Full Suite · v0.1.0</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ServerStateBeacon state={aggregateServerState} />
+              <span>Full Suite · v0.1.2</span>
+            </span>
           </div>
         </div>
         <nav className="nav-group">
@@ -276,13 +349,21 @@ export function App() {
                 key={item.id}
                 type="button"
                 className={`nav-item ${activePage === item.id ? 'active' : ''}`}
-                onClick={() => setActivePage(item.id)}
+                onClick={() => {
+                  setActivePage(item.id);
+                  playUiSound('nav', soundPrefs);
+                }}
               >
                 <span className="nav-label">
                   <Icon size={15} />
                   <span>{item.label}</span>
                 </span>
-                <span className="nav-badge">{item.implemented ? 'Live' : item.phase}</span>
+                <span className="nav-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {item.id === 'servers' && instances.length > 0 && (
+                    <ServerStateBeacon state={aggregateServerState} />
+                  )}
+                  {item.implemented ? 'Live' : item.phase}
+                </span>
               </button>
             );
           })}
@@ -296,12 +377,28 @@ export function App() {
             <p>{currentNav.description}</p>
           </div>
           {currentNav.implemented && (
-            <button type="button" className="btn" onClick={() => void loadData()} disabled={loading}>
-              <RefreshCw size={14} />
-              {loading ? 'กำลังอ่าน...' : 'รีเฟรชข้อมูลจริง'}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                playUiSound('click', soundPrefs);
+                void loadData();
+              }}
+              disabled={loading}
+            >
+              {loading ? (
+                <VoxelLoader label="กำลังอ่าน..." compact />
+              ) : (
+                <>
+                  <RefreshCw size={14} />
+                  รีเฟรชข้อมูลจริง
+                </>
+              )}
             </button>
           )}
         </header>
+
+        <div key={activePage} className="page-transition">
 
         {error && (
           <div className="card" style={{ marginBottom: 16, borderColor: 'rgba(243, 177, 74, 0.5)' }}>
@@ -502,48 +599,137 @@ export function App() {
         {activePage === 'remote-devices' && <RemoteDevicesPage isTauri={isTauri} />}
 
         {activePage === 'settings' && (
-          <div className="card">
-            <p className="card-title">Performance Mode (บันทึกลง SQLite จริง)</p>
-            <p className="card-sub">
-              ค่าเริ่มต้นตั้งเป็น <strong>Performance</strong> เพื่อรองรับ NVIDIA GeForce GT 730 2 GB โดยไม่เปิด 3D Scene หนัก ๆ
-            </p>
-            <div className="mode-row">
-              {(['performance', 'balanced', 'visual'] as PerformanceMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={`btn ${status?.performanceMode === mode ? 'btn-primary' : ''}`}
-                  disabled={!isTauri}
-                  onClick={() => void handleModeChange(mode)}
-                >
-                  {mode === 'performance'
-                    ? 'Performance (แนะนำ)'
-                    : mode === 'balanced'
-                      ? 'Balanced'
-                      : 'Visual'}
-                </button>
-              ))}
+          <div className="stack-gap">
+            <div className="card">
+              <p className="card-title">Performance &amp; Visual Mode (บันทึกลง SQLite จริง)</p>
+              <p className="card-sub">
+                โหมด <strong>Performance</strong> ปิด glass blur และอนุภาคเพื่อให้ลื่นสุดสำหรับ GPU เบา ·
+                <strong> Balanced</strong> เปิด glass panel + อนุภาค 6 เม็ด ·
+                <strong> Visual</strong> เปิดอนิเมชั่นการ์ดไล่ระดับ + อนุภาค 12 เม็ด
+              </p>
+              <div className="mode-row">
+                {(['performance', 'balanced', 'visual'] as PerformanceMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`btn ${status?.performanceMode === mode ? 'btn-primary' : ''}`}
+                    disabled={!isTauri}
+                    onClick={() => void handleModeChange(mode)}
+                  >
+                    {mode === 'performance'
+                      ? 'Performance (แนะนำ)'
+                      : mode === 'balanced'
+                        ? 'Balanced'
+                        : 'Visual'}
+                  </button>
+                ))}
+              </div>
+              <p className="card-sub" style={{ marginTop: 12 }}>
+                โหมดปัจจุบัน: <strong>{status?.performanceMode ?? 'Unavailable'}</strong> ·
+                Reduced Motion (จาก Windows):{' '}
+                <strong>{systemReducedMotion ? 'เปิดอยู่' : 'ปิด'}</strong> · สถานะอนิเมชั่นในแอป:{' '}
+                <strong>
+                  {reducedMotion
+                    ? 'ลดลงอัตโนมัติ'
+                    : systemReducedMotion
+                      ? 'เปิดเต็มที่ (คุณเลือกเอง)'
+                      : 'เปิดเต็มที่'}
+                </strong>
+              </p>
+              {systemReducedMotion && (
+                <div style={{ marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className={`btn ${forceMotion ? 'btn-primary' : ''}`}
+                    onClick={() => updateForceMotion(!forceMotion)}
+                  >
+                    {forceMotion
+                      ? 'แสดงอนิเมชั่นเต็มที่: เปิดอยู่ (ข้าม Reduced Motion)'
+                      : 'แสดงอนิเมชั่นเต็มที่: ปิดอยู่ (เคารพ Windows)'}
+                  </button>
+                  <p className="card-sub" style={{ marginTop: 6 }}>
+                    Windows เครื่องนี้ปิด Animation Effects อยู่ แอปจึงลดอนิเมชั่นให้อัตโนมัติ
+                    กดปุ่มนี้เพื่อบังคับแสดงอนิเมชั่น/อนุภาคในแอปได้โดยไม่ต้องแก้ค่าระบบ
+                  </p>
+                </div>
+              )}
+              {status && (
+                <div className="inline-actions" style={{ marginTop: 10 }}>
+                  <p className="card-sub">
+                    Database Path: <code>{status.database.path}</code>
+                  </p>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      const dir = status.database.path.replace(/[\\/][^\\/]+$/, '');
+                      void invoke('open_folder_in_explorer', { path: dir });
+                    }}
+                  >
+                    เปิดโฟลเดอร์ข้อมูลแอป
+                  </button>
+                </div>
+              )}
             </div>
-            <p className="card-sub" style={{ marginTop: 12 }}>
-              โหมดปัจจุบัน: <strong>{status?.performanceMode ?? 'Unavailable'}</strong>
-            </p>
-            {status && (
-              <div className="inline-actions" style={{ marginTop: 10 }}>
-                <p className="card-sub">
-                  Database Path: <code>{status.database.path}</code>
-                </p>
+
+            <div className="card">
+              <p className="card-title">Sound Feedback &amp; Animation Preview</p>
+              <p className="card-sub">
+                เสียงกดปุ่มแนวบล็อก/emerald สร้างด้วย Web Audio API (ไม่ใช้ไฟล์เสียงภายนอก และปิดเป็นค่าเริ่มต้น)
+              </p>
+              <div className="inline-actions" style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className={`btn ${soundPrefs.enabled ? 'btn-primary' : ''}`}
+                  onClick={() => {
+                    const next = { ...soundPrefs, enabled: !soundPrefs.enabled };
+                    updateSoundPrefs(next);
+                    if (next.enabled) playUiSound('success', next, true);
+                  }}
+                >
+                  {soundPrefs.enabled ? 'เสียงกด: เปิดอยู่' : 'เสียงกด: ปิดอยู่'}
+                </button>
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => {
-                    const dir = status.database.path.replace(/[\\/][^\\/]+$/, '');
-                    void invoke('open_folder_in_explorer', { path: dir });
-                  }}
+                  onClick={() => playUiSound('success', soundPrefs, true)}
                 >
-                  เปิดโฟลเดอร์ข้อมูลแอป
+                  ทดสอบเสียง
                 </button>
               </div>
-            )}
+              <div className="slider-row">
+                <label htmlFor="sound-vol" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  Volume: {Math.round(soundPrefs.volume * 100)}%
+                </label>
+                <input
+                  id="sound-vol"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(soundPrefs.volume * 100)}
+                  onChange={(e) => {
+                    const vol = Number(e.target.value) / 100;
+                    updateSoundPrefs({ ...soundPrefs, volume: vol });
+                  }}
+                />
+              </div>
+              <hr className="settings-divider" />
+              <div className="inline-actions" style={{ gap: 16 }}>
+                <VoxelLoader label="Block Loading" />
+                <span className="pill ok">
+                  <ServerStateBeacon state="online" /> Online
+                </span>
+                <span className="pill warn">
+                  <ServerStateBeacon state="starting" /> Starting
+                </span>
+                <span className="pill err">
+                  <ServerStateBeacon state="failed" /> Failed
+                </span>
+                <span className="pill">
+                  <ServerStateBeacon state="offline" /> Offline
+                </span>
+              </div>
+            </div>
           </div>
         )}
 
@@ -596,6 +782,7 @@ export function App() {
             </p>
           </div>
         )}
+        </div>
       </main>
     </div>
   );
