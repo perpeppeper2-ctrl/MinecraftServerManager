@@ -15,8 +15,7 @@ const ADOPTIUM_JAVA21_API: &str =
     "https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse";
 const E4MCBIAT_LATEST_API: &str =
     "https://api.github.com/repos/DuncanRuns/e4mcbiat/releases/latest";
-const MINEKUBE_GATE_LATEST_API: &str =
-    "https://api.github.com/repos/minekube/gate/releases/latest";
+const MINEKUBE_GATE_LATEST_API: &str = "https://api.github.com/repos/minekube/gate/releases/latest";
 const GEYSER_LATEST_API: &str =
     "https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest";
 
@@ -310,31 +309,33 @@ pub async fn install_portable_java21(
         .join("tools")
         .join("jdk-21");
 
-    let res = tauri::async_runtime::spawn_blocking(move || -> Result<InstalledComponentResult, String> {
-        let agent = build_http_agent(30);
-        let releases: Vec<AdoptiumRelease> = agent
-            .get(ADOPTIUM_JAVA21_API)
-            .call()
-            .map_err(|e| format!("ดึงข้อมูล Adoptium Java 21 ไม่สำเร็จ: {e}"))?
-            .body_mut()
-            .read_json()
-            .map_err(|e| format!("แปลงข้อมูล Adoptium JSON ไม่สำเร็จ: {e}"))?;
-        let rel = releases
-            .first()
-            .ok_or_else(|| "ไม่พบแพ็กเกจ Java 21 สำหรับ Windows x64".to_string())?;
-        let bytes = download_bytes(&rel.binary.package.link, 180)?;
-        check_magic(&bytes, b"PK\x03\x04", "ZIP")?;
-        let sha256 = verify_sha256_if_present(&bytes, Some(&rel.binary.package.checksum))?;
-        let java_exe = extract_java_zip_safely(&bytes, &dest_dir)?;
-        Ok(InstalledComponentResult {
-            component: "java21".to_string(),
-            version: rel.release_name.clone(),
-            path: java_exe.to_string_lossy().into_owned(),
-            sha256,
-            size_bytes: bytes.len() as u64,
-            note: "ติดตั้ง Eclipse Temurin JRE 21 และตรวจ SHA-256 เรียบร้อย".to_string(),
-        })
-    })
+    let res = tauri::async_runtime::spawn_blocking(
+        move || -> Result<InstalledComponentResult, String> {
+            let agent = build_http_agent(30);
+            let releases: Vec<AdoptiumRelease> = agent
+                .get(ADOPTIUM_JAVA21_API)
+                .call()
+                .map_err(|e| format!("ดึงข้อมูล Adoptium Java 21 ไม่สำเร็จ: {e}"))?
+                .body_mut()
+                .read_json()
+                .map_err(|e| format!("แปลงข้อมูล Adoptium JSON ไม่สำเร็จ: {e}"))?;
+            let rel = releases
+                .first()
+                .ok_or_else(|| "ไม่พบแพ็กเกจ Java 21 สำหรับ Windows x64".to_string())?;
+            let bytes = download_bytes(&rel.binary.package.link, 180)?;
+            check_magic(&bytes, b"PK\x03\x04", "ZIP")?;
+            let sha256 = verify_sha256_if_present(&bytes, Some(&rel.binary.package.checksum))?;
+            let java_exe = extract_java_zip_safely(&bytes, &dest_dir)?;
+            Ok(InstalledComponentResult {
+                component: "java21".to_string(),
+                version: rel.release_name.clone(),
+                path: java_exe.to_string_lossy().into_owned(),
+                sha256,
+                size_bytes: bytes.len() as u64,
+                note: "ติดตั้ง Eclipse Temurin JRE 21 และตรวจ SHA-256 เรียบร้อย".to_string(),
+            })
+        },
+    )
     .await
     .map_err(|e| e.to_string())??;
 
@@ -353,31 +354,33 @@ pub async fn install_e4mcbiat(
     state: State<'_, AppState>,
 ) -> Result<InstalledComponentResult, String> {
     let e4_dir = e4mc_work_dir(&state.default_servers_root);
-    let res = tauri::async_runtime::spawn_blocking(move || -> Result<InstalledComponentResult, String> {
-        let agent = build_http_agent(30);
-        let rel: GithubRelease = agent
-            .get(E4MCBIAT_LATEST_API)
-            .call()
-            .map_err(|e| format!("ดึงรายการ e4mcbiat ไม่สำเร็จ: {e}"))?
-            .body_mut()
-            .read_json()
-            .map_err(|e| format!("แปลง JSON ของ e4mcbiat ไม่สำเร็จ: {e}"))?;
-        let asset = pick_e4mc_asset(&rel)
-            .ok_or_else(|| "ไม่พบไฟล์ JAR ใน release ล่าสุดของ e4mcbiat".to_string())?;
-        let bytes = download_bytes(&asset.browser_download_url, 120)?;
-        check_magic(&bytes, b"PK\x03\x04", "JAR")?;
-        let sha256 = verify_sha256_if_present(&bytes, asset.digest.as_deref())?;
-        let target = e4_dir.join(&asset.name);
-        write_atomic(&target, &bytes)?;
-        Ok(InstalledComponentResult {
-            component: "e4mcbiat".to_string(),
-            version: rel.tag_name,
-            path: target.to_string_lossy().into_owned(),
-            sha256,
-            size_bytes: bytes.len() as u64,
-            note: "ติดตั้ง e4mcbiat ล่าสุดเรียบร้อย (พร้อมเปิดอุโมงค์ Java QUIC)".to_string(),
-        })
-    })
+    let res = tauri::async_runtime::spawn_blocking(
+        move || -> Result<InstalledComponentResult, String> {
+            let agent = build_http_agent(30);
+            let rel: GithubRelease = agent
+                .get(E4MCBIAT_LATEST_API)
+                .call()
+                .map_err(|e| format!("ดึงรายการ e4mcbiat ไม่สำเร็จ: {e}"))?
+                .body_mut()
+                .read_json()
+                .map_err(|e| format!("แปลง JSON ของ e4mcbiat ไม่สำเร็จ: {e}"))?;
+            let asset = pick_e4mc_asset(&rel)
+                .ok_or_else(|| "ไม่พบไฟล์ JAR ใน release ล่าสุดของ e4mcbiat".to_string())?;
+            let bytes = download_bytes(&asset.browser_download_url, 120)?;
+            check_magic(&bytes, b"PK\x03\x04", "JAR")?;
+            let sha256 = verify_sha256_if_present(&bytes, asset.digest.as_deref())?;
+            let target = e4_dir.join(&asset.name);
+            write_atomic(&target, &bytes)?;
+            Ok(InstalledComponentResult {
+                component: "e4mcbiat".to_string(),
+                version: rel.tag_name,
+                path: target.to_string_lossy().into_owned(),
+                sha256,
+                size_bytes: bytes.len() as u64,
+                note: "ติดตั้ง e4mcbiat ล่าสุดเรียบร้อย (พร้อมเปิดอุโมงค์ Java QUIC)".to_string(),
+            })
+        },
+    )
     .await
     .map_err(|e| e.to_string())??;
 
@@ -416,41 +419,43 @@ pub async fn install_minekube_gate(
         }
     };
 
-    let res = tauri::async_runtime::spawn_blocking(move || -> Result<InstalledComponentResult, String> {
-        let agent = build_http_agent(30);
-        let rel: GithubRelease = agent
-            .get(MINEKUBE_GATE_LATEST_API)
-            .call()
-            .map_err(|e| format!("ดึงรายการ Minekube Gate ไม่สำเร็จ: {e}"))?
-            .body_mut()
-            .read_json()
-            .map_err(|e| format!("แปลง JSON ของ Minekube Gate ไม่สำเร็จ: {e}"))?;
-        let asset = pick_gate_windows_asset(&rel)
-            .ok_or_else(|| "ไม่พบ gate_windows_amd64.exe ใน release ล่าสุด".to_string())?;
-        let bytes = download_bytes(&asset.browser_download_url, 150)?;
-        check_magic(&bytes, b"MZ", "Windows EXE")?;
-        let sha256 = verify_sha256_if_present(&bytes, asset.digest.as_deref())?;
-        let target = gate_dir.join("gate.exe");
-        write_atomic(&target, &bytes)?;
+    let res = tauri::async_runtime::spawn_blocking(
+        move || -> Result<InstalledComponentResult, String> {
+            let agent = build_http_agent(30);
+            let rel: GithubRelease = agent
+                .get(MINEKUBE_GATE_LATEST_API)
+                .call()
+                .map_err(|e| format!("ดึงรายการ Minekube Gate ไม่สำเร็จ: {e}"))?
+                .body_mut()
+                .read_json()
+                .map_err(|e| format!("แปลง JSON ของ Minekube Gate ไม่สำเร็จ: {e}"))?;
+            let asset = pick_gate_windows_asset(&rel)
+                .ok_or_else(|| "ไม่พบ gate_windows_amd64.exe ใน release ล่าสุด".to_string())?;
+            let bytes = download_bytes(&asset.browser_download_url, 150)?;
+            check_magic(&bytes, b"MZ", "Windows EXE")?;
+            let sha256 = verify_sha256_if_present(&bytes, asset.digest.as_deref())?;
+            let target = gate_dir.join("gate.exe");
+            write_atomic(&target, &bytes)?;
 
-        let cfg_path = gate_dir.join("config.yml");
-        let cfg_note = if !cfg_path.is_file() {
-            let cfg = generate_default_gate_config(backend_port, floodgate_key.as_deref());
-            write_atomic(&cfg_path, cfg.as_bytes())?;
-            " (สร้าง config.yml พร้อมคีย์ velocitySecret ใหม่แบบสุ่มแล้ว)"
-        } else {
-            " (คงไฟล์ config.yml เดิมไว้)"
-        };
+            let cfg_path = gate_dir.join("config.yml");
+            let cfg_note = if !cfg_path.is_file() {
+                let cfg = generate_default_gate_config(backend_port, floodgate_key.as_deref());
+                write_atomic(&cfg_path, cfg.as_bytes())?;
+                " (สร้าง config.yml พร้อมคีย์ velocitySecret ใหม่แบบสุ่มแล้ว)"
+            } else {
+                " (คงไฟล์ config.yml เดิมไว้)"
+            };
 
-        Ok(InstalledComponentResult {
-            component: "minekube-gate".to_string(),
-            version: rel.tag_name,
-            path: target.to_string_lossy().into_owned(),
-            sha256,
-            size_bytes: bytes.len() as u64,
-            note: format!("ติดตั้ง Minekube Gate เรียบร้อย{cfg_note}"),
-        })
-    })
+            Ok(InstalledComponentResult {
+                component: "minekube-gate".to_string(),
+                version: rel.tag_name,
+                path: target.to_string_lossy().into_owned(),
+                sha256,
+                size_bytes: bytes.len() as u64,
+                note: format!("ติดตั้ง Minekube Gate เรียบร้อย{cfg_note}"),
+            })
+        },
+    )
     .await
     .map_err(|e| e.to_string())??;
 

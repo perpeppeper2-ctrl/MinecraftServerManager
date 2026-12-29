@@ -1306,14 +1306,18 @@ fn read_text_auto_encoding(path: &Path) -> String {
     };
     if bytes.starts_with(&[0xFF, 0xFE]) {
         let units: Vec<u16> = bytes[2..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .collect();
         return String::from_utf16_lossy(&units);
     }
     if bytes.starts_with(&[0xFE, 0xFF]) {
         let units: Vec<u16> = bytes[2..]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_be_bytes([c[0], c[1]]))
             .collect();
         return String::from_utf16_lossy(&units);
@@ -1367,8 +1371,8 @@ pub(crate) fn start_e4mc_for_dir(
     }
     let log_path = e4_dir.join("e4mcbiat.log");
     let _ = fs::remove_file(&log_path);
-    let log_file = fs::File::create(&log_path)
-        .map_err(|e| format!("ไม่สามารถสร้างไฟล์ e4mcbiat.log ได้: {e}"))?;
+    let log_file =
+        fs::File::create(&log_path).map_err(|e| format!("ไม่สามารถสร้างไฟล์ e4mcbiat.log ได้: {e}"))?;
     let err_file = log_file
         .try_clone()
         .map_err(|e| format!("ไม่สามารถผูก stderr ของ e4mcbiat ได้: {e}"))?;
@@ -1782,7 +1786,7 @@ fn parse_portwarp_tunnels(raw: &str) -> Vec<PortwarpTunnelEntry> {
             })
             .map(|s| s.to_string());
         let port_map = if let Some((left, right)) = trimmed.split_once('→') {
-            let lport = left.split_whitespace().rev().next().unwrap_or("");
+            let lport = left.split_whitespace().next_back().unwrap_or("");
             let rport = right.split_whitespace().next().unwrap_or("");
             if !lport.is_empty() && !rport.is_empty() {
                 Some(format!("{lport} → {rport}"))
@@ -1990,8 +1994,7 @@ fn stop_pinggy_processes() -> Result<bool, String> {
 }
 
 fn start_pinggy_detached(pinggy_dir: &Path, java_port: u16) -> Result<PinggyTunnelStatus, String> {
-    fs::create_dir_all(pinggy_dir)
-        .map_err(|e| format!("ไม่สามารถสร้างโฟลเดอร์ pinggy ได้: {e}"))?;
+    fs::create_dir_all(pinggy_dir).map_err(|e| format!("ไม่สามารถสร้างโฟลเดอร์ pinggy ได้: {e}"))?;
     if let Some(pid) = find_pinggy_pid() {
         let existing = probe_pinggy(pinggy_dir);
         if existing.address.is_some() {
@@ -2026,8 +2029,7 @@ $p.WaitForExit()\r\n",
         log = esc(&log_path),
         err = esc(&err_path),
     );
-    fs::write(&ps1_path, script_body)
-        .map_err(|e| format!("ไม่สามารถสร้างสคริปต์ Pinggy ได้: {e}"))?;
+    fs::write(&ps1_path, script_body).map_err(|e| format!("ไม่สามารถสร้างสคริปต์ Pinggy ได้: {e}"))?;
 
     let launch_cmd = format!(
         "$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{{ ShowWindow = [uint16]0 }}; $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{ CommandLine = 'powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{ps1}\"'; CurrentDirectory = '{dir}'; ProcessStartupInformation = $si }}; $res.ReturnValue",
@@ -2508,38 +2510,40 @@ pub async fn set_minekube_connect_name(
     let clean = name.trim().to_string();
     if clean.len() < 3
         || clean.len() > 40
-        || !clean
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+        || !clean.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
     {
         return Err("ชื่อโดเมนต้องยาว 3–40 ตัวอักษร และใช้ได้เฉพาะ a-z, A-Z, 0-9 หรือ -".to_string());
     }
     let gate_dir = gate_work_dir(&state.default_servers_root);
-    let status = tauri::async_runtime::spawn_blocking(move || -> Result<MinekubeGateStatus, String> {
-        let cfg_path = gate_dir.join("config.yml");
-        if !cfg_path.is_file() {
-            return Err("ยังไม่พบไฟล์ตั้งค่า minekube-gate/config.yml".to_string());
-        }
-        let raw = fs::read_to_string(&cfg_path)
-            .map_err(|e| format!("ไม่สามารถอ่าน config.yml ของ Gate ได้: {e}"))?;
-        let updated = update_gate_connect_name_yaml(&raw, &clean);
-        fs::write(&cfg_path, updated)
-            .map_err(|e| format!("ไม่สามารถบันทึก config.yml ของ Gate ได้: {e}"))?;
-        if find_gate_pid().is_some() {
-            let _ = stop_gate_for_dir(&gate_dir);
-            std::thread::sleep(Duration::from_millis(500));
-            start_gate_for_dir(&gate_dir)?;
-            std::thread::sleep(Duration::from_millis(1200));
-        }
-        Ok(probe_minekube_gate(&gate_dir))
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let status =
+        tauri::async_runtime::spawn_blocking(move || -> Result<MinekubeGateStatus, String> {
+            let cfg_path = gate_dir.join("config.yml");
+            if !cfg_path.is_file() {
+                return Err("ยังไม่พบไฟล์ตั้งค่า minekube-gate/config.yml".to_string());
+            }
+            let raw = fs::read_to_string(&cfg_path)
+                .map_err(|e| format!("ไม่สามารถอ่าน config.yml ของ Gate ได้: {e}"))?;
+            let updated = update_gate_connect_name_yaml(&raw, &clean);
+            fs::write(&cfg_path, updated)
+                .map_err(|e| format!("ไม่สามารถบันทึก config.yml ของ Gate ได้: {e}"))?;
+            if find_gate_pid().is_some() {
+                let _ = stop_gate_for_dir(&gate_dir);
+                std::thread::sleep(Duration::from_millis(500));
+                start_gate_for_dir(&gate_dir)?;
+                std::thread::sleep(Duration::from_millis(1200));
+            }
+            Ok(probe_minekube_gate(&gate_dir))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
     if let Ok(db) = state.db.lock() {
         let _ = db.record_event(
             "info",
             "mobile",
-            &format!("Locked Minekube Connect domain name to {:?}", status.endpoint),
+            &format!(
+                "Locked Minekube Connect domain name to {:?}",
+                status.endpoint
+            ),
         );
     }
     Ok(status)
@@ -2548,20 +2552,21 @@ pub async fn set_minekube_connect_name(
 #[tauri::command]
 pub async fn start_minekube_gate(state: State<'_, AppState>) -> Result<MinekubeGateStatus, String> {
     let gate_dir = gate_work_dir(&state.default_servers_root);
-    let status = tauri::async_runtime::spawn_blocking(move || -> Result<MinekubeGateStatus, String> {
-        start_gate_for_dir(&gate_dir)?;
-        let deadline = std::time::Instant::now() + Duration::from_secs(10);
-        while std::time::Instant::now() < deadline {
-            let st = probe_minekube_gate(&gate_dir);
-            if !st.connect_enabled || st.java_address.is_some() {
-                return Ok(st);
+    let status =
+        tauri::async_runtime::spawn_blocking(move || -> Result<MinekubeGateStatus, String> {
+            start_gate_for_dir(&gate_dir)?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while std::time::Instant::now() < deadline {
+                let st = probe_minekube_gate(&gate_dir);
+                if !st.connect_enabled || st.java_address.is_some() {
+                    return Ok(st);
+                }
+                std::thread::sleep(Duration::from_millis(500));
             }
-            std::thread::sleep(Duration::from_millis(500));
-        }
-        Ok(probe_minekube_gate(&gate_dir))
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+            Ok(probe_minekube_gate(&gate_dir))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
     if let Ok(db) = state.db.lock() {
         let _ = db.record_event(
             "info",
@@ -2597,37 +2602,38 @@ pub async fn set_minekube_connect_enabled(
     state: State<'_, AppState>,
 ) -> Result<MinekubeGateStatus, String> {
     let gate_dir = gate_work_dir(&state.default_servers_root);
-    let status = tauri::async_runtime::spawn_blocking(move || -> Result<MinekubeGateStatus, String> {
-        let cfg_path = gate_dir.join("config.yml");
-        if !cfg_path.is_file() {
-            return Err("ยังไม่พบไฟล์ตั้งค่า minekube-gate/config.yml".to_string());
-        }
-        let raw = fs::read_to_string(&cfg_path)
-            .map_err(|e| format!("ไม่สามารถอ่าน config.yml ของ Gate ได้: {e}"))?;
-        let updated = update_gate_connect_yaml(&raw, enabled);
-        fs::write(&cfg_path, updated)
-            .map_err(|e| format!("ไม่สามารถบันทึก config.yml ของ Gate ได้: {e}"))?;
-        if find_gate_pid().is_some() {
-            let _ = stop_gate_for_dir(&gate_dir);
-            std::thread::sleep(Duration::from_millis(500));
-            start_gate_for_dir(&gate_dir)?;
-        } else if enabled {
-            start_gate_for_dir(&gate_dir)?;
-        }
-        if enabled {
-            let deadline = std::time::Instant::now() + Duration::from_secs(12);
-            while std::time::Instant::now() < deadline {
-                let st = probe_minekube_gate(&gate_dir);
-                if st.java_address.is_some() {
-                    return Ok(st);
-                }
-                std::thread::sleep(Duration::from_millis(500));
+    let status =
+        tauri::async_runtime::spawn_blocking(move || -> Result<MinekubeGateStatus, String> {
+            let cfg_path = gate_dir.join("config.yml");
+            if !cfg_path.is_file() {
+                return Err("ยังไม่พบไฟล์ตั้งค่า minekube-gate/config.yml".to_string());
             }
-        }
-        Ok(probe_minekube_gate(&gate_dir))
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+            let raw = fs::read_to_string(&cfg_path)
+                .map_err(|e| format!("ไม่สามารถอ่าน config.yml ของ Gate ได้: {e}"))?;
+            let updated = update_gate_connect_yaml(&raw, enabled);
+            fs::write(&cfg_path, updated)
+                .map_err(|e| format!("ไม่สามารถบันทึก config.yml ของ Gate ได้: {e}"))?;
+            if find_gate_pid().is_some() {
+                let _ = stop_gate_for_dir(&gate_dir);
+                std::thread::sleep(Duration::from_millis(500));
+                start_gate_for_dir(&gate_dir)?;
+            } else if enabled {
+                start_gate_for_dir(&gate_dir)?;
+            }
+            if enabled {
+                let deadline = std::time::Instant::now() + Duration::from_secs(12);
+                while std::time::Instant::now() < deadline {
+                    let st = probe_minekube_gate(&gate_dir);
+                    if st.java_address.is_some() {
+                        return Ok(st);
+                    }
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+            }
+            Ok(probe_minekube_gate(&gate_dir))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
     if let Ok(db) = state.db.lock() {
         let _ = db.record_event(
             "info",
@@ -2700,7 +2706,10 @@ pub async fn start_portwarp_tunnels(state: State<'_, AppState>) -> Result<Portwa
                 String::from_utf8_lossy(&out.stdout),
                 String::from_utf8_lossy(&out.stderr)
             );
-            return Err(format!("เปิด Portwarp ไม่สำเร็จ: {}", redact_secrets(msg.trim())));
+            return Err(format!(
+                "เปิด Portwarp ไม่สำเร็จ: {}",
+                redact_secrets(msg.trim())
+            ));
         }
         std::thread::sleep(Duration::from_millis(1000));
         Ok(probe_portwarp(&pw_dir))
@@ -2708,7 +2717,11 @@ pub async fn start_portwarp_tunnels(state: State<'_, AppState>) -> Result<Portwa
     .await
     .map_err(|e| e.to_string())??;
     if let Ok(db) = state.db.lock() {
-        let _ = db.record_event("info", "mobile", "Started Portwarp tunnels (--all --detach)");
+        let _ = db.record_event(
+            "info",
+            "mobile",
+            "Started Portwarp tunnels (--all --detach)",
+        );
     }
     Ok(status)
 }
