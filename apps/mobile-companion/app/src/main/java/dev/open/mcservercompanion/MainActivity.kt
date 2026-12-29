@@ -6,10 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.net.InetSocketAddress
 import java.net.Socket
 import kotlin.concurrent.thread
@@ -29,6 +32,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        val root = findViewById<View>(R.id.rootScroll)
+        val basePadL = root.paddingLeft
+        val basePadT = root.paddingTop
+        val basePadR = root.paddingRight
+        val basePadB = root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(basePadL + bars.left, basePadT + bars.top, basePadR + bars.right, basePadB + bars.bottom)
+            insets
+        }
 
         inputName = findViewById(R.id.inputServerName)
         inputHost = findViewById(R.id.inputServerHost)
@@ -72,7 +86,7 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_VIEW, uri)
             try {
                 startActivity(intent)
-                txtStatus.text = "Opening Minecraft Bedrock for $host:$port..."
+                txtStatus.text = "Opened Minecraft Bedrock for $host:$port. Check Play > Servers > My servers (duplicates are skipped)."
             } catch (_: Exception) {
                 txtStatus.text = "Minecraft Bedrock app not found. Address saved: $host:$port"
             }
