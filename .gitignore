@@ -1,0 +1,37 @@
+# Build outputs
+/target/
+**/target/
+/apps/desktop/dist/
+/apps/mobile-server/dist/
+**/node_modules/
+/apps/mobile-companion/**/build/
+/apps/mobile-companion/.gradle/
+/apps/mobile-server/android/**/build/
+/apps/mobile-server/android/.gradle/
+
+# Local portable runtimes (downloaded from official sources, never commit)
+/tools/
+
+# Local runtime databases & server data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+/data/
+/servers/
+/backups/
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

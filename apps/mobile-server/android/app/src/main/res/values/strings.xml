@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">MC Mobile Server Host</string>
+    <string name="fg_channel_name">MC Server Host Service</string>
+    <string name="fg_notification_title">MC Mobile Server Host ทำงานอยู่</string>
+    <string name="fg_notification_text">รักษาการเชื่อมต่อ Mobile Host Agent (127.0.0.1:8787)</string>
+</resources>

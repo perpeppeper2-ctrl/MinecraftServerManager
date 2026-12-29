@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0d1114">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="MC Quick Join (Bedrock)"
+            android:textColor="#e8eef0"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Open-source companion for Minecraft Server Manager. No Tailscale auth keys are embedded."
+            android:textColor="#9aa7ad"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#161d22"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Server Profile"
+                android:textColor="#2ecc71"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/inputServerName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Server name (e.g. My Survival)"
+                android:inputType="text"
+                android:textColor="#e8eef0"
+                android:textColorHint="#6b7a82" />
+
+            <EditText
+                android:id="@+id/inputServerHost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Host (e.g. name.play.minekube.net or Tailscale IP)"
+                android:inputType="textUri"
+                android:textColor="#e8eef0"
+                android:textColorHint="#6b7a82" />
+
+            <EditText
+                android:id="@+id/inputServerPort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Bedrock Port (default 19132)"
+                android:inputType="number"
+                android:text="19132"
+                android:textColor="#e8eef0"
+                android:textColorHint="#6b7a82" />
+
+            <Button
+                android:id="@+id/btnSaveProfile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="#2b343b"
+                android:text="Save Profile"
+                android:textColor="#e8eef0" />
+
+            <Button
+                android:id="@+id/btnJoinMinecraft"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#2ecc71"
+                android:text="Add &amp; Join in Minecraft Bedrock"
+                android:textColor="#0d1114"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnCopyAddress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#1f2930"
+                android:text="Copy Host:Port"
+                android:textColor="#e8eef0" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="#161d22"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Connection Check &amp; Tailscale"
+                android:textColor="#f3b14a"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="For public access without extra apps, use a Minekube Connect address. For private low-ping access, install official Tailscale and accept a Node Sharing invite."
+                android:textColor="#b8c4c9"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnCheckHost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#1f2930"
+                android:text="Test TCP / DNS Reachability"
+                android:textColor="#e8eef0" />
+
+            <Button
+                android:id="@+id/btnOpenTailscale"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#326ce5"
+                android:text="Open / Install Official Tailscale"
+                android:textColor="#ffffff" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/txtStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="#11161a"
+            android:padding="12dp"
+            android:text="Ready. Enter your server host and tap Add &amp; Join."
+            android:textColor="#d8e3e8"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>

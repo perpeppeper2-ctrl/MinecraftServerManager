@@ -1,0 +1,30 @@
+[package]
+name = "minecraft-server-manager-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Minecraft Server Manager Desktop Shell (Tauri 2)"
+
+[lib]
+name = "minecraft_server_manager_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { workspace = true, features = [] }
+
+[dependencies]
+app-core = { path = "../../../crates/app-core" }
+chrono.workspace = true
+database = { path = "../../../crates/database" }
+launcher-core = { path = "../../../crates/launcher-core" }
+server-core = { path = "../../../crates/server-core" }
+server-fabric = { path = "../../../crates/server-fabric" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tauri = { workspace = true, features = [] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+ureq.workspace = true
+uuid.workspace = true
+zip.workspace = true

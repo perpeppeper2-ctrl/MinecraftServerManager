@@ -1,0 +1,268 @@
+{
+    "generatedAt":  "2026-12-28T12:16:00.0580711+07:00",
+    "phase":  "Phase 0 - Preflight",
+    "readOnlyNote":  "Read-only hardware and dependency inspection. No credentials, tokens, or personal files collected.",
+    "system":  {
+                   "osCaption":  "Microsoft Windows 11 Home Single Language",
+                   "osVersion":  "10.0.26300",
+                   "osBuild":  "26300",
+                   "osArchitecture":  "64-bit",
+                   "psVersion":  "5.1.26100.9818",
+                   "repoRoot":  "<REPO_ROOT>",
+                   "repoWritable":  true
+               },
+    "hardware":  {
+                     "cpuName":  "13th Gen Intel(R) Core(TM) i5-13400F",
+                     "cpuCores":  10,
+                     "cpuThreads":  16,
+                     "cpuMaxClockMHz":  2500,
+                     "ramTotalGB":  16,
+                     "ramVisibleMB":  16141,
+                     "ramFreeMB":  6862,
+                     "ramModules":  [
+                                        {
+                                            "gb":  8,
+                                            "Speed":  2400
+                                        },
+                                        {
+                                            "gb":  8,
+                                            "Speed":  2400
+                                        }
+                                    ],
+                     "gpus":  [
+                                  {
+                                      "Name":  "NVIDIA GeForce GT 730",
+                                      "DriverVersion":  "30.0.14.7514",
+                                      "vramMB":  2048,
+                                      "CurrentHorizontalResolution":  1920,
+                                      "CurrentVerticalResolution":  1080
+                                  }
+                              ],
+                     "physicalDisks":  [
+                                           {
+                                               "FriendlyName":  "SKHynix_HFS512GEJ4X112N",
+                                               "MediaType":  "SSD",
+                                               "BusType":  "NVMe",
+                                               "sizeGB":  476.94,
+                                               "HealthStatus":  "Healthy"
+                                           }
+                                       ],
+                     "drives":  [
+                                    {
+                                        "Name":  "C",
+                                        "Root":  "C:\\",
+                                        "usedGB":  202.58,
+                                        "freeGB":  70.23,
+                                        "totalGB":  272.81
+                                    },
+                                    {
+                                        "Name":  "D",
+                                        "Root":  "D:\\",
+                                        "usedGB":  52.37,
+                                        "freeGB":  79.18,
+                                        "totalGB":  131.54
+                                    }
+                                ]
+                 },
+    "toolchain":  {
+                      "tools":  {
+                                    "git":  {
+                                                "name":  "git",
+                                                "found":  true,
+                                                "path":  "C:\\Program Files\\Git\\cmd\\git.exe",
+                                                "version":  "git version 2.56.1.windows.1"
+                                            },
+                                    "node":  {
+                                                 "name":  "node",
+                                                 "found":  true,
+                                                 "path":  "C:\\Program Files\\nodejs\\node.exe",
+                                                 "version":  "v26.13.1"
+                                             },
+                                    "npm":  {
+                                                "name":  "npm",
+                                                "found":  true,
+                                                "path":  "C:\\Program Files\\nodejs\\npm.ps1",
+                                                "version":  "11.20.0"
+                                            },
+                                    "pnpm":  {
+                                                 "name":  "pnpm",
+                                                 "found":  true,
+                                                 "path":  "C:\\Users\\<USER>\\AppData\\Roaming\\npm\\pnpm.ps1",
+                                                 "version":  "12.23.0"
+                                             },
+                                    "rustc":  {
+                                                  "name":  "rustc",
+                                                  "found":  true,
+                                                  "path":  "C:\\Users\\<USER>\\.cargo\\bin\\rustc.exe",
+                                                  "version":  "rustc 1.100.1 (20ddd0171 2026-11-25)"
+                                              },
+                                    "cargo":  {
+                                                  "name":  "cargo",
+                                                  "found":  true,
+                                                  "path":  "C:\\Users\\<USER>\\.cargo\\bin\\cargo.exe",
+                                                  "version":  "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+                                              },
+                                    "rustup":  {
+                                                   "name":  "rustup",
+                                                   "found":  true,
+                                                   "path":  "C:\\Users\\<USER>\\.cargo\\bin\\rustup.exe",
+                                                   "version":  "rustup 1.29.3 (edbc831ce 2026-11-02)"
+                                               },
+                                    "java":  {
+                                                 "name":  "java",
+                                                 "found":  true,
+                                                 "path":  "<REPO_ROOT>\\tools\\jdk-21\\bin\\java.exe",
+                                                 "version":  "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+                                             },
+                                    "javac":  {
+                                                  "name":  "javac",
+                                                  "found":  true,
+                                                  "path":  "<REPO_ROOT>\\tools\\jdk-21\\bin\\javac.exe",
+                                                  "version":  "javac 21.0.13.1"
+                                              },
+                                    "code":  {
+                                                 "name":  "code",
+                                                 "found":  true,
+                                                 "path":  "C:\\Users\\<USER>\\AppData\\Local\\Programs\\Microsoft VS Code\\bin\\code.cmd",
+                                                 "version":  "1.150.0"
+                                             },
+                                    "winget":  {
+                                                   "name":  "winget",
+                                                   "found":  true,
+                                                   "path":  "C:\\Users\\<USER>\\AppData\\Local\\Microsoft\\WindowsApps\\winget.exe",
+                                                   "version":  "v1.29.380"
+                                               },
+                                    "gh":  {
+                                               "name":  "gh",
+                                               "found":  true,
+                                               "path":  "C:\\Program Files\\GitHub CLI\\gh.exe",
+                                               "version":  "gh version 2.108.0 (2026-12-16)"
+                                           },
+                                    "sqlite3":  {
+                                                    "name":  "sqlite3",
+                                                    "found":  true,
+                                                    "path":  "C:\\Users\\<USER>\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\\platform-tools\\sqlite3.exe",
+                                                    "version":  "3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (32-bit)"
+                                                },
+                                    "tailscale":  {
+                                                      "name":  "tailscale",
+                                                      "found":  false,
+                                                      "path":  null,
+                                                      "version":  null
+                                                  }
+                                },
+                      "rustActive":  "stable-x86_64-pc-windows-msvc (default)",
+                      "javaHomeSet":  false,
+                      "javaSource":  "portable_tools",
+                      "javaMajor":  21,
+                      "java21Ready":  true,
+                      "msvc":  {
+                                   "found":  true,
+                                   "displayName":  "Visual Studio Community 2022",
+                                   "installVersion":  "17.14.37906.3",
+                                   "installPath":  "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community",
+                                   "clExe":  "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe",
+                                   "windowsSdkList":  [
+                                                          "10.0.26100.0"
+                                                      ]
+                               },
+                      "webview2":  {
+                                       "found":  true,
+                                       "version":  "155.0.4283.62",
+                                       "name":  "Microsoft Edge WebView2 Runtime"
+                                   }
+                  },
+    "launchers":  {
+                      "prism":  {
+                                    "detected":  true,
+                                    "version":  "12.0.0",
+                                    "exePath":  "C:\\Users\\<USER>\\Desktop\\PrismLauncher\\prismlauncher.exe",
+                                    "dataDirFound":  true,
+                                    "dataDir":  "C:\\Users\\<USER>\\AppData\\Roaming\\PrismLauncher"
+                                },
+                      "official":  {
+                                       "detected":  true,
+                                       "version":  "2.6.2.0",
+                                       "packageName":  "Microsoft.4297127D64EC6",
+                                       "dataDirFound":  true,
+                                       "dataDir":  "C:\\Users\\<USER>\\AppData\\Roaming\\.minecraft"
+                                   },
+                      "modrinth":  {
+                                       "detected":  false,
+                                       "foundPaths":  [
+
+                                                      ]
+                                   },
+                      "atlauncher":  {
+                                         "detected":  false,
+                                         "foundPaths":  [
+
+                                                        ]
+                                     },
+                      "multimc":  {
+                                      "detected":  false,
+                                      "foundPaths":  [
+
+                                                     ]
+                                  },
+                      "gdlauncher":  {
+                                         "detected":  false,
+                                         "foundPaths":  [
+
+                                                        ]
+                                     },
+                      "horizon":  {
+                                      "detected":  false,
+                                      "foundPaths":  [
+
+                                                     ]
+                                  }
+                  },
+    "ports":  [
+                  {
+                      "port":  25565,
+                      "inUse":  false,
+                      "states":  [
+
+                                 ]
+                  },
+                  {
+                      "port":  25575,
+                      "inUse":  false,
+                      "states":  [
+
+                                 ]
+                  }
+              ],
+    "securityReadOnly":  {
+                             "firewallProfiles":  [
+                                                      {
+                                                          "Name":  "Domain",
+                                                          "Enabled":  true
+                                                      },
+                                                      {
+                                                          "Name":  "Private",
+                                                          "Enabled":  true
+                                                      },
+                                                      {
+                                                          "Name":  "Public",
+                                                          "Enabled":  true
+                                                      }
+                                                  ],
+                             "defenderEnabled":  true,
+                             "realTimeProt":  true
+                         },
+    "readiness":  {
+                      "phase1CoreReady":  true,
+                      "phase2JavaReady":  true,
+                      "phase0GatePass":  true,
+                      "missingRequired":  [
+
+                                          ],
+                      "missingOptional":  [
+                                              "Tailscale (Phase 6 - Remote Private Network)",
+                                              "Horizon Launcher (Phase 4 - Solo Play)",
+                                              "DB Browser for SQLite (optional dev GUI)"
+                                          ]
+                  }
+}

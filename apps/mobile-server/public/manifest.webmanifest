@@ -1,0 +1,18 @@
+{
+  "name": "MC Mobile Server Host",
+  "short_name": "MC Server",
+  "description": "เปิดมือถือ Android เป็นเซิร์ฟเวอร์ Minecraft Fabric + Bedrock Crossplay (Geyser/Floodgate)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e1316",
+  "theme_color": "#11161a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

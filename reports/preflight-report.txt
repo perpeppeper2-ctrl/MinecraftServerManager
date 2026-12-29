@@ -1,0 +1,68 @@
+================================================================
+Minecraft Server Manager - Phase 0 Preflight Report
+Generated: 2026-12-28T12:16:00.0580711+07:00
+Mode: Read-only (no system modifications, no secrets collected)
+================================================================
+
+[SYSTEM]
+OS           : Microsoft Windows 11 Home Single Language (Build 26300, 64-bit)
+PowerShell   : 5.1.26100.9818
+Repo Root    : <REPO_ROOT> (Writable: True)
+
+[HARDWARE]
+CPU          : 13th Gen Intel(R) Core(TM) i5-13400F (10C / 16T)
+RAM          : 16 GB total (6862 MB free / 16141 MB visible)
+GPU          : NVIDIA GeForce GT 730 | VRAM: 2048 MB | Driver: 30.0.14.7514 | 1920x1080
+Disk         : SKHynix_HFS512GEJ4X112N | SSD (NVMe) | 476.94 GB | Healthy
+Drive C:     : Free 70.23 GB / Total 272.81 GB (Used 202.58 GB)
+Drive D:     : Free 79.18 GB / Total 131.54 GB (Used 52.37 GB)
+
+[TOOLCHAIN]
+  [OK]      git        : git version 2.56.1.windows.1 (C:\Program Files\Git\cmd\git.exe)
+  [OK]      node       : v26.13.1 (C:\Program Files\nodejs\node.exe)
+  [OK]      npm        : 11.20.0 (C:\Program Files\nodejs\npm.ps1)
+  [OK]      pnpm       : 12.23.0 (C:\Users\<USER>\AppData\Roaming\npm\pnpm.ps1)
+  [OK]      rustc      : rustc 1.100.1 (20ddd0171 2026-11-25) (C:\Users\<USER>\.cargo\bin\rustc.exe)
+  [OK]      cargo      : cargo 1.100.1 (3acc79c0c 2026-11-05) (C:\Users\<USER>\.cargo\bin\cargo.exe)
+  [OK]      rustup     : rustup 1.29.3 (edbc831ce 2026-11-02) (C:\Users\<USER>\.cargo\bin\rustup.exe)
+  [OK]      java       : openjdk version "21.0.13.1" 2026-11-17 LTS (<REPO_ROOT>\tools\jdk-21\bin\java.exe)
+  [OK]      javac      : javac 21.0.13.1 (<REPO_ROOT>\tools\jdk-21\bin\javac.exe)
+  [OK]      code       : 1.150.0 (C:\Users\<USER>\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd)
+  [OK]      winget     : v1.29.380 (C:\Users\<USER>\AppData\Local\Microsoft\WindowsApps\winget.exe)
+  [OK]      gh         : gh version 2.108.0 (2026-12-16) (C:\Program Files\GitHub CLI\gh.exe)
+  [OK]      sqlite3    : 3.53.4 2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc (32-bit) (C:\Users\<USER>\AppData\Local\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools\sqlite3.exe)
+  [MISSING] tailscale  : Not found in PATH
+  [INFO]    rustup active : stable-x86_64-pc-windows-msvc (default)
+  [INFO]    JAVA_HOME set : False | Java Source: portable_tools
+  [OK]      MSVC C++      : Visual Studio Community 2022 (17.14.37906.3) | cl.exe: C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe
+  [INFO]    Windows SDK   : 10.0.26100.0
+  [OK]      WebView2      : 155.0.4283.62
+
+[LAUNCHERS]
+  [DETECTED] prism | C:\Users\<USER>\Desktop\PrismLauncher\prismlauncher.exe (v12.0.0)
+  [DETECTED] official | MSIX Microsoft.4297127D64EC6 (v2.6.2.0)
+  [NOT FOUND] modrinth
+  [NOT FOUND] atlauncher
+  [NOT FOUND] multimc
+  [NOT FOUND] gdlauncher
+  [NOT FOUND] horizon
+
+[PORTS]
+  Port 25565 : AVAILABLE
+  Port 25575 : AVAILABLE
+
+[SECURITY (READ-ONLY)]
+  Defender Enabled : True | Real-Time: True
+  Firewall Domain   : Enabled=True
+  Firewall Private  : Enabled=True
+  Firewall Public   : Enabled=True
+
+[READINESS SUMMARY]
+  Phase 1 Core (Tauri/Rust/Node/Git/MSVC/WebView2) : READY
+  Phase 2 Java 21 LTS (Standalone/PATH)            : READY
+  Phase 0 Full Gate Pass                           : PASS
+  Missing Optional (later phases):
+    - Tailscale (Phase 6 - Remote Private Network)
+    - Horizon Launcher (Phase 4 - Solo Play)
+    - DB Browser for SQLite (optional dev GUI)
+================================================================
