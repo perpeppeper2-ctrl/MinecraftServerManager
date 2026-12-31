@@ -1,0 +1,20 @@
+.world-library .world-line { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.world-library .world-copy, .world-library .field { flex:1 1 210px; min-width:0; overflow-wrap:anywhere; }
+.world-library .field { margin:0; }
+.world-top .field { max-width:450px; margin-right:auto; }
+.world-top .field label { display:block; margin-bottom:5px; }
+.world-library .card-sub { margin:4px 0 0; white-space:normal; overflow-wrap:anywhere; }
+.world-library .world-active { margin-top:16px; border-top:1px solid var(--border-stone); padding-top:14px; }
+.world-active strong { font-size:21px; }
+.world-icon { display:grid; width:52px; height:52px; place-items:center; border-radius:12px; background:#173a2c; color:var(--emerald); }
+.world-library .world-add { border-style:dashed; border-color:#446759; }
+.world-library .dropping { border-color:var(--emerald); background:#193a2e; }
+.world-library .world-form { border-top:1px solid var(--border-stone); padding-top:12px; margin-top:12px; }
+.world-library .world-form .world-line { align-items:flex-end; margin-top:8px; }
+.world-library .world-form small, .world-library .world-form p:not(.card-sub) { color:var(--amber); }
+.world-library .world-error { color:#ffb1a5; overflow-wrap:anywhere; border-color:var(--danger); }
+.world-library .world-success { color:#7ee3a8; overflow-wrap:anywhere; }
+.world-library .world-entry { padding:14px 18px; }
+.world-library .chosen { border-left:3px solid var(--emerald); }
+.world-library .pill { display:inline-flex; align-items:center; gap:5px; }
+.world-library button { white-space:nowrap; }

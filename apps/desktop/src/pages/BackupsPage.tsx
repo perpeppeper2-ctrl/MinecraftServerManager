@@ -112,7 +112,7 @@ export function BackupsPage({ instances, selectedId, isTauri, onSelectId }: Back
         <div className="form-grid">
           <div className="field">
             <label>เลือก Server</label>
-            <select value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
+            <select aria-label="Select server" value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
               {instances.length === 0 && <option value="">ไม่มี Server Instance</option>}
               {instances.map((i) => (
                 <option key={i.record.id} value={i.record.id}>
@@ -124,7 +124,7 @@ export function BackupsPage({ instances, selectedId, isTauri, onSelectId }: Back
           <div className="field">
             <label>ประเภท Backup</label>
             <select
-              value={backupType}
+              aria-label="Backup type" value={backupType}
               onChange={(e) => setBackupType(e.target.value as 'world_only' | 'full_instance')}
             >
               <option value="world_only">World + Configs (เร็ว/ประหยัดพื้นที่)</option>
@@ -169,7 +169,7 @@ export function BackupsPage({ instances, selectedId, isTauri, onSelectId }: Back
         {backups.length === 0 ? (
           <p className="card-sub">ยังไม่มีรายการ Backup</p>
         ) : (
-          <table>
+          <table className="backup-history">
             <thead>
               <tr>
                 <th>Created / Note</th>
@@ -185,7 +185,11 @@ export function BackupsPage({ instances, selectedId, isTauri, onSelectId }: Back
                 return (
                   <tr key={b.id}>
                     <td>
-                      <div>{b.createdAt}</div>
+                      <time dateTime={b.createdAt} title={b.createdAt}>
+                        {Number.isNaN(Date.parse(b.createdAt)) ? b.createdAt : new Date(b.createdAt).toLocaleString('th-TH', {
+                          day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                        })}
+                      </time>
                       <div className="card-sub">{b.instanceName}{b.note ? ` · ${b.note}` : ''}</div>
                       {v && (
                         <span className={`pill ${v.valid ? 'ok' : 'err'}`} style={{ marginTop: 4 }}>
@@ -193,7 +197,8 @@ export function BackupsPage({ instances, selectedId, isTauri, onSelectId }: Back
                         </span>
                       )}
                     </td>
-                    <td>{b.backupType}</td>
+                    <td title={b.backupType}>{b.backupType === 'full_instance' ? 'ทั้งเซิร์ฟเวอร์'
+                      : b.backupType === 'world_only' ? 'เฉพาะโลก' : b.backupType.replaceAll('_', ' ')}</td>
                     <td>{formatBytes(b.sizeBytes)}</td>
                     <td>
                       <code>{b.sha256 ? `${b.sha256.slice(0, 12)}...` : '—'}</code>{' '}
@@ -229,7 +234,13 @@ export function BackupsPage({ instances, selectedId, isTauri, onSelectId }: Back
                             <RotateCcw size={13} /> Restore
                           </button>
                         )}
-                        <button type="button" className="btn btn-danger" onClick={() => void remove(b.id)}>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          aria-label={`ลบ Backup ${b.id}`}
+                          title={`ลบ Backup ${b.id}`}
+                          onClick={() => void remove(b.id)}
+                        >
                           <Trash2 size={13} />
                         </button>
                       </div>

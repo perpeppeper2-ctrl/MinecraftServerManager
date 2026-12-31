@@ -1,0 +1,310 @@
+.layout .float-pane {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  border: 1px solid #ecfff54f;
+  border-radius: 23px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(128%);
+  box-shadow:
+    0 20px 72px #00191475,
+    inset 0 1px #ffffff14;
+  animation: unfold 0.34s cubic-bezier(0.19, 0.9, 0.23, 1.1) both;
+  transform-origin: 50% 75%;
+  color: var(--ink);
+}
+.float-pane[data-front='true'] {
+  border-color: var(--accent);
+}
+.float-pane > .fp-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px 8px 18px;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  border-bottom: 1px solid #ffffff22;
+}
+.float-pane > .fp-head > b {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.float-pane > .fp-head > svg {
+  opacity: 0.6;
+}
+.layout .float-pane > .fp-head button,
+.layout .room-guide button,
+.layout button.enter-home,
+.layout .float-dock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 22px;
+  background: #ffffff15;
+}
+.float-pane > .fp-head button svg {
+  width: 16px;
+  height: 16px;
+}
+.layout .float-pane > .fp-head button:hover,
+.layout .float-dock button:hover,
+.layout .float-dock button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.layout .float-pane > .fp-head button:last-child:hover {
+  background: var(--danger);
+}
+.layout .float-pane .main {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 18px 26px;
+  container-type: inline-size;
+  overscroll-behavior: contain;
+}
+.layout .float-pane .main .card {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  transform: none;
+  overflow-wrap: anywhere;
+}
+.layout .float-pane .page-header h2 {
+  display: none;
+}
+.layout .float-pane .page-header p {
+  margin: 0;
+}
+.layout .float-pane .card-title {
+  color: var(--ink);
+}
+.layout .float-pane .main .inline-actions,
+.shelf-item footer,
+.chest-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chest-tabs {
+  margin-bottom: 14px;
+}
+.layout .chest-tabs .btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.layout .float-pane .main .table-wrap {
+  overflow: auto;
+}
+.resize-handle {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 6;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, #fff8 4px 6px);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.layout .float-pane.closing,
+.layout .float-pane.tucked {
+  animation: fold 0.22s ease-in both;
+  pointer-events: none;
+}
+.float-dock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  max-width: 96vw;
+  position: fixed;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--deep);
+  box-shadow: 0 2px 24px #00191466;
+  z-index: 41;
+  border-radius: 28px;
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+}
+.layout .float-dock button {
+  flex: none;
+  padding: 5px 14px;
+}
+.layout:has(.float-dock) .home-footer .home-rail {
+  visibility: hidden;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(35px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes fold {
+  from {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(62px) scale(0.84);
+    filter: blur(5px);
+  }
+}
+.layout[data-visual-mode='performance'] .float-pane {
+  backdrop-filter: none;
+  background: var(--panel);
+}
+.layout[data-reduced-motion='true'] .float-pane {
+  animation-duration: 1ms !important;
+}
+.layout .island-frame button.door-pin {
+  width: 34px;
+  height: 34px;
+}
+.layout .island-frame button.door-pin:before {
+  background: var(--accent);
+  border-color: var(--deep);
+  inset: 2px;
+}
+.layout .island-frame button.door-pin svg {
+  color: var(--deep);
+}
+.layout .enter-home,
+.room-guide,
+.aim-label,
+.walk-hint {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 16px;
+}
+.layout button.enter-home,
+.room-guide,
+.walk-hint,
+.aim-label {
+  background: var(--deep);
+  color: var(--cream);
+  padding: 8px 15px;
+  border-radius: 24px;
+  box-shadow: 0 3px 15px #00191433;
+  font-size: 14px;
+}
+.layout button.enter-home:hover,
+.layout .room-guide button {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.aim-label,
+.walk-hint {
+  pointer-events: none;
+}
+.room-guide {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 6px 6px 17px;
+}
+.room-guide button {
+  padding: 0 14px;
+}
+.block-tour.exploring .tour-intro {
+  display: none;
+}
+.block-tour.exploring {
+  grid-template-columns: 1fr;
+  padding-block: 12px;
+}
+.block-tour.exploring .island-stage {
+  height: 100%;
+}
+.exploring .island-frame {
+  margin: 0;
+}
+.exploring .camera-actions {
+  position: absolute;
+  bottom: 12px;
+  margin: 0;
+  background: var(--cream);
+  box-shadow: 0 3px 18px #0003;
+}
+.exploring .island-frame canvas:focus-visible {
+  outline: none;
+}
+@container (max-width:600px) {
+  .float-pane .main .page-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .float-pane .main .card {
+    padding: 12px;
+  }
+  .float-pane .main .grid,
+  .float-pane .main .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.layout .float-pane .card .pill {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.layout .float-pane .shelf-message {
+  z-index: 8;
+}
+.layout .mod-library .shelf-message {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.layout .mod-library .shelf-message .pill {
+  display: block;
+  white-space: normal;
+}
+.layout .float-pane.tucked {
+  visibility: hidden;
+}
+.layout .float-pane.tucked[aria-label] {
+  animation-name: fold;
+}
+.layout .room-actions button {
+  font-size: 14px;
+}
+
+.bindings summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.bindings > div {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-block: 9px;
+}
+.bindings select {
+  padding: 7px;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--ink);
+}
+.layout .bindings .card-sub {
+  margin-block: 12px;
+}

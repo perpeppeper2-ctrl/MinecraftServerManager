@@ -110,7 +110,7 @@ export function AiAssistantPage({
           <div className="field">
             <label>Provider</label>
             <select
-              value={settings.provider}
+              aria-label="Provider" value={settings.provider}
               onChange={(e) => setSettings({ ...settings, provider: e.target.value })}
             >
               <option value="local_rules">Local Diagnostics Rules (ทำงานทันที ไม่ง้อเน็ต)</option>
@@ -120,14 +120,14 @@ export function AiAssistantPage({
           <div className="field">
             <label>Local Endpoint</label>
             <input
-              value={settings.endpoint}
+              aria-label="Local endpoint" value={settings.endpoint}
               onChange={(e) => setSettings({ ...settings, endpoint: e.target.value })}
             />
           </div>
           <div className="field">
             <label>Ollama Model</label>
             <input
-              value={settings.model}
+              aria-label="Ollama model" value={settings.model}
               onChange={(e) => setSettings({ ...settings, model: e.target.value })}
             />
           </div>
@@ -141,7 +141,7 @@ export function AiAssistantPage({
         <p className="card-title">วิเคราะห์สุขภาพเซิร์ฟเวอร์ (Redacted Log + Config + Mod Check)</p>
         <div className="inline-actions">
           <select
-            value={selectedId}
+            aria-label="Select server" value={selectedId}
             onChange={(e) => onSelectId(e.target.value)}
             style={{
               minWidth: 240,
@@ -185,7 +185,7 @@ export function AiAssistantPage({
           {result.llmUsed && result.llmSummary && (
             <div>
               <p className="card-title">Ollama Summary</p>
-              <p className="card-sub" style={{ whiteSpace: 'pre-wrap', color: '#e8eef0' }}>{result.llmSummary}</p>
+              <p className="card-sub" style={{ whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>{result.llmSummary}</p>
             </div>
           )}
           {result.redactedExcerpt && (

@@ -28,3 +28,8 @@ tracing-subscriber.workspace = true
 ureq.workspace = true
 uuid.workspace = true
 zip.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+sysinfo.workspace = true
+windows-sys = { version = "0.61.2", features = ["Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }
+rfd = { version = "0.17", default-features = false }

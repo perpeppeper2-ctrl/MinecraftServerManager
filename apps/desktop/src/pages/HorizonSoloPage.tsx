@@ -57,7 +57,7 @@ export function HorizonSoloPage({ isTauri }: HorizonSoloPageProps) {
         <div className="inline-actions" style={{ justifyContent: 'space-between' }}>
           <div>
             <span className="pill warn">SOLO PLAY / SINGLEPLAYER ONLY</span>
-            <p className="card-sub" style={{ marginTop: 8, color: '#e8eef0' }}>
+            <p className="card-sub" style={{ marginTop: 8, color: 'var(--text-primary)' }}>
               {status?.soloOnlyNotice ??
                 'Horizon ถูกจำกัดเป็นโหมดเล่นคนเดียวเท่านั้น แยกขาดจาก Fabric Server และไม่เปิดใช้งาน horizon-server หรือการติดตั้ง Mod จาก Fabric'}
             </p>
@@ -112,7 +112,7 @@ export function HorizonSoloPage({ isTauri }: HorizonSoloPageProps) {
         {!status || status.versions.length === 0 ? (
           <p className="card-sub">ไม่พบเวอร์ชัน Horizon ที่ติดตั้งไว้</p>
         ) : (
-          <table>
+          <table className="horizon-versions">
             <thead>
               <tr>
                 <th>Version</th>
@@ -145,7 +145,13 @@ export function HorizonSoloPage({ isTauri }: HorizonSoloPageProps) {
                       >
                         <Play size={13} /> เล่น Solo (Client เท่านั้น)
                       </button>
-                      <button type="button" className="btn" onClick={() => void openDir(v.dir)}>
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={`เปิดโฟลเดอร์เวอร์ชัน ${v.versionId}`}
+                        title={`เปิดโฟลเดอร์เวอร์ชัน ${v.versionId}`}
+                        onClick={() => void openDir(v.dir)}
+                      >
                         <FolderOpen size={13} />
                       </button>
                     </div>

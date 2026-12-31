@@ -478,6 +478,13 @@ impl ServerProcessManager {
             .collect()
     }
 
+    pub fn has_children(&self) -> bool {
+        self.runtimes
+            .lock()
+            .map(|map| map.values().any(|rt| rt.child.is_some()))
+            .unwrap_or(true)
+    }
+
     pub fn is_running(&self, instance_id: &str) -> bool {
         matches!(
             self.status(instance_id).state,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Copy, FolderOpen, Play, RefreshCw } from 'lucide-react';
-import type { LaunchCommandSpec, LauncherScanResponse, ServerInstanceView } from '../types/ipc';
+import type { LaunchCommandSpec, LauncherScanResponse, ServerInstanceView, ServerPingResult } from '../types/ipc';
 
 interface LaunchersPageProps {
   servers: ServerInstanceView[];
@@ -11,7 +11,10 @@ interface LaunchersPageProps {
 export function LaunchersPage({ servers, isTauri }: LaunchersPageProps) {
   const [data, setData] = useState<LauncherScanResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [selectedServerPort, setSelectedServerPort] = useState<string>('');
+  const [chosenId, setChosenId] = useState('');
+  const [joining, setJoining] = useState(false);
+  const target = servers.find(s => s.record.id === chosenId) ?? servers.find(s => s.runtime.state === 'online') ?? servers[0];
+  const selectedServerPort = target?.record.port;
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,26 +36,53 @@ export function LaunchersPage({ servers, isTauri }: LaunchersPageProps) {
     void scan();
   }, [scan]);
 
-  useEffect(() => {
-    if (!selectedServerPort && servers.length > 0) {
-      setSelectedServerPort(String(servers[0].record.port));
-    }
-  }, [servers, selectedServerPort]);
-
   const launchPrism = async (externalId: string, directConnect: boolean) => {
     if (!isTauri) return;
     setError(null);
     setNotice(null);
     const addr = directConnect && selectedServerPort ? `127.0.0.1:${selectedServerPort}` : null;
     try {
+      if (directConnect) {
+        if (!target || joining) return;
+        setJoining(true);
+        const instanceId = target.record.id;
+        const current = await invoke<ServerInstanceView[]>('list_server_instances');
+        const server = current.find(s => s.record.id === instanceId);
+        if (!server || server.record.port !== selectedServerPort) throw new Error('ข้อมูลพอร์ตเปลี่ยน กรุณาเลือกเซิร์ฟเวอร์อีกครั้ง');
+        let state = server.runtime.state;
+        if (state === 'offline' || state === 'failed') {
+          if (!server.eulaFileAccepted) throw new Error('กรุณาตรวจและยอมรับ EULA ใน Server Manager ก่อน');
+          if (!server.portAvailable) throw new Error('พอร์ตถูกใช้งานอยู่ ตรวจสอบที่ Server Manager ก่อนเข้าเกม');
+          setNotice('กำลังเปิด ' + server.record.name + ' และรอให้โลกพร้อม…');
+          await invoke('start_server', { instanceId });
+          state = 'starting';
+        }
+        if (state === 'stopping') throw new Error('กำลังหยุดเซิร์ฟเวอร์ กรุณารอ');
+        let ready = false;
+        const deadline = Date.now() + 120000;
+        while (Date.now() < deadline) {
+          const list = await invoke<ServerInstanceView[]>('list_server_instances');
+          const runtime = list.find(s => s.record.id === instanceId)?.runtime;
+          if (!runtime || ['offline','failed','stopping'].includes(runtime.state)) {
+            throw new Error(runtime?.lastError || 'เปิดเซิร์ฟเวอร์ไม่สำเร็จ ตรวจสอบหน้า Console');
+          }
+          if (runtime.state === 'online' && (await invoke<ServerPingResult>('ping_local_server', { instanceId })).online) {
+            ready = true;
+            break;
+          }
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+        if (!ready) throw new Error('เซิร์ฟเวอร์ยังไม่ตอบที่พอร์ต ' + selectedServerPort + ' ตรวจสอบ Gate และ Console');
+      }
       const spec = await invoke<LaunchCommandSpec>('launch_prism_client', {
         externalId,
         serverAddress: addr,
       });
       setNotice(`เปิด Prism Launcher แล้ว: ${spec.displayCommand}`);
     } catch (err) {
+      setNotice(null);
       setError(String(err));
-    }
+    } finally { setJoining(false); }
   };
 
   const openDir = async (dir: string) => {
@@ -141,8 +171,10 @@ export function LaunchersPage({ servers, isTauri }: LaunchersPageProps) {
             <div className="inline-actions">
               <span className="card-sub">เชื่อมต่อตรงไปที่:</span>
               <select
-                value={selectedServerPort}
-                onChange={(e) => setSelectedServerPort(e.target.value)}
+                aria-label="เลือกเซิร์ฟเวอร์ที่จะเข้าร่วม"
+                value={target?.record.id}
+                disabled={joining}
+                onChange={(e) => setChosenId(e.target.value)}
                 style={{
                   padding: '5px 8px',
                   borderRadius: 6,
@@ -152,8 +184,8 @@ export function LaunchersPage({ servers, isTauri }: LaunchersPageProps) {
                 }}
               >
                 {servers.map((s) => (
-                  <option key={s.record.id} value={String(s.record.port)}>
-                    {s.record.name} (:{s.record.port})
+                  <option key={s.record.id} value={s.record.id}>
+                    {s.record.name} (:{s.record.port}) · {s.runtime.state}
                   </option>
                 ))}
               </select>
@@ -198,14 +230,20 @@ export function LaunchersPage({ servers, isTauri }: LaunchersPageProps) {
                         <button
                           type="button"
                           className="btn btn-primary"
-                          disabled={!isTauri}
+                          disabled={!isTauri || joining || !target}
                           onClick={() => void launchPrism(inst.externalId, true)}
                         >
-                          <Play size={13} /> Join :{selectedServerPort}
+                          <Play size={13} /> {joining ? 'กำลังตรวจ…' : (target?.runtime.state === 'online' ? 'Join' : 'เปิดเซิร์ฟเวอร์ + Join')} :{selectedServerPort}
                         </button>
                       )}
                       {inst.instanceDir && (
-                        <button type="button" className="btn" onClick={() => void openDir(inst.instanceDir!)}>
+                        <button
+                          type="button"
+                          className="btn"
+                          aria-label={`เปิดโฟลเดอร์ ${inst.name}`}
+                          title={`เปิดโฟลเดอร์ ${inst.name}`}
+                          onClick={() => void openDir(inst.instanceDir!)}
+                        >
                           <FolderOpen size={13} />
                         </button>
                       )}

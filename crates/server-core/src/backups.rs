@@ -85,9 +85,10 @@ pub fn create_zip_backup(
     let archive_path = backup_dir.join(&archive_name);
     let tmp_path = backup_dir.join(format!("{archive_name}.tmp"));
 
-    let include_prefixes: Vec<&str> = match normalized_type {
+    let world_names = crate::world_library::list_names(working_dir)
+        .map_err(|e| ServerCoreError::Validation(e.to_string()))?;
+    let mut include_prefixes: Vec<&str> = match normalized_type {
         "world_only" => vec![
-            "world",
             "server.properties",
             "whitelist.json",
             "ops.json",
@@ -95,7 +96,6 @@ pub fn create_zip_backup(
             "banned-ips.json",
         ],
         _ => vec![
-            "world",
             "mods",
             "config",
             "server.properties",
@@ -107,6 +107,11 @@ pub fn create_zip_backup(
         ],
     };
 
+    if normalized_type == "world_only" {
+        include_prefixes.push(&world_names[0]);
+    } else {
+        include_prefixes.extend(world_names.iter().map(String::as_str));
+    }
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
     let mut file_count = 0usize;
     {

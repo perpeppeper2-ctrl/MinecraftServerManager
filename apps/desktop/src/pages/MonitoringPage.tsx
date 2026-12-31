@@ -108,7 +108,7 @@ export function MonitoringPage({ isTauri }: MonitoringPageProps) {
               ? `${data.sampled.system.cpuUsagePercent}%`
               : '—'}
           </p>
-          <Sparkline values={cpuSeries} max={100} color="#2ecc71" />
+          <Sparkline values={cpuSeries} max={100} color="var(--emerald)" />
         </div>
 
         <div className="card">
@@ -118,7 +118,7 @@ export function MonitoringPage({ isTauri }: MonitoringPageProps) {
               ? `${(data.sampled.system.usedRamMb / 1024).toFixed(1)} / ${totalRamGb.toFixed(1)} GB`
               : '—'}
           </p>
-          <Sparkline values={ramSeries} max={totalRamGb} color="#f3b14a" />
+          <Sparkline values={ramSeries} max={totalRamGb} color="var(--amber)" />
         </div>
 
         <div className="card">

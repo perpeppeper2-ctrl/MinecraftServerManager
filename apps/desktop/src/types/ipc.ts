@@ -116,11 +116,15 @@ export interface ManagedServerStatus {
 }
 
 export interface ServerInstanceView {
+  external: boolean;
+  portOwnerPid: number | null;
   record: ServerInstanceRecord;
   runtime: ManagedServerStatus;
   eulaFileAccepted: boolean;
   jarExists: boolean;
   portAvailable: boolean;
+  backendPort: number;
+  reservedPorts: number[];
 }
 
 export interface ServerPropertiesConfig {
@@ -258,6 +262,7 @@ export interface HorizonSoloStatus {
 }
 
 export interface WorldInfo {
+  active: boolean;
   instanceId: string;
   instanceName: string;
   worldName: string;
@@ -271,6 +276,7 @@ export interface WorldInfo {
 }
 
 export interface InstalledModInfo {
+  iconData: string | null;
   fileName: string;
   enabled: boolean;
   modId: string;
@@ -287,6 +293,7 @@ export interface InstalledModInfo {
 }
 
 export interface ModrinthSearchHit {
+  iconUrl: string | null;
   projectId: string;
   slug: string;
   title: string;

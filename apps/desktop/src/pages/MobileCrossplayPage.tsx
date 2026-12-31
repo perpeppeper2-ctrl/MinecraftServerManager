@@ -360,7 +360,7 @@ export function MobileCrossplayPage({
         <div className="inline-actions" style={{ justifyContent: 'space-between' }}>
           <div className="field" style={{ minWidth: 260 }}>
             <label>เลือก Fabric Server Instance</label>
-            <select value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
+            <select aria-label="Select Fabric server instance" value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
               {instances.length === 0 && <option value="">ไม่มี Server Instance</option>}
               {instances.map((i) => (
                 <option key={i.record.id} value={i.record.id}>
@@ -401,7 +401,7 @@ export function MobileCrossplayPage({
           </div>
         </div>
         {isRunning && (
-          <p className="card-sub" style={{ marginTop: 8, color: '#f3b14a' }}>
+          <p className="card-sub" style={{ marginTop: 8, color: 'var(--amber)' }}>
             เซิร์ฟเวอร์กำลังเปิดอยู่ — กรุณาหยุด Server ก่อนติดตั้ง Mod สำหรับมือถือ
           </p>
         )}
@@ -480,7 +480,7 @@ export function MobileCrossplayPage({
           <div className="grid">
             <div className="card">
               <p className="card-title">
-                <Smartphone size={13} style={{ marginRight: 6 }} />
+                <Smartphone size={15} />
                 Mobile Crossplay Status
               </p>
               <p className="card-value">
@@ -506,7 +506,7 @@ export function MobileCrossplayPage({
 
             <div className="card">
               <p className="card-title">
-                <Globe size={13} style={{ marginRight: 6 }} />
+                <Globe size={15} />
                 External Access (นอก Wi-Fi)
               </p>
               <p className="card-value" style={{ fontSize: 16 }}>
@@ -637,7 +637,7 @@ export function MobileCrossplayPage({
                       {info.e4mcDomain ? (
                         <>
                           <code>{info.e4mcDomain}</code>
-                          <button
+                          <button aria-label="คัดลอก e4mcbiat Java Domain" title="คัดลอก e4mcbiat Java Domain"
                             type="button"
                             className="btn"
                             style={{ padding: '4px 8px' }}
@@ -684,7 +684,7 @@ export function MobileCrossplayPage({
                     {info.minekubeBedrockAddress ? (
                       <div className="inline-actions">
                         <code>{info.minekubeBedrockAddress}</code>
-                        <button
+                        <button aria-label="คัดลอก Minekube Bedrock Address" title="คัดลอก Minekube Bedrock Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -706,7 +706,7 @@ export function MobileCrossplayPage({
                       {info.minekubeJavaAddress ? (
                         <>
                           <code>{info.minekubeJavaAddress}</code>
-                          <button
+                          <button aria-label="คัดลอก Minekube Java Address" title="คัดลอก Minekube Java Address"
                             type="button"
                             className="btn"
                             style={{ padding: '4px 8px' }}
@@ -780,7 +780,7 @@ export function MobileCrossplayPage({
                           <div key={`${t.name}-${t.address}`} className="inline-actions" style={{ marginBottom: 4 }}>
                             <code>{t.address || t.name}</code>
                             {t.address && (
-                              <button
+                              <button aria-label="คัดลอก Portwarp UDP Address" title="คัดลอก Portwarp UDP Address"
                                 type="button"
                                 className="btn"
                                 style={{ padding: '4px 8px' }}
@@ -805,7 +805,7 @@ export function MobileCrossplayPage({
                           <div key={`${t.name}-${t.address}`} className="inline-actions">
                             <code>{t.address || t.name}</code>
                             {t.address && (
-                              <button
+                              <button aria-label="คัดลอก Portwarp TCP Address" title="คัดลอก Portwarp TCP Address"
                                 type="button"
                                 className="btn"
                                 style={{ padding: '4px 8px' }}
@@ -876,7 +876,7 @@ export function MobileCrossplayPage({
                     {playitBedrockDisplay ? (
                       <div className="inline-actions">
                         <code>{playitBedrockDisplay}</code>
-                        <button
+                        <button aria-label="คัดลอก playit Bedrock Address" title="คัดลอก playit Bedrock Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -893,7 +893,7 @@ export function MobileCrossplayPage({
                     {info.playitJavaAddress ? (
                       <div className="inline-actions">
                         <code>{info.playitJavaAddress}</code>
-                        <button
+                        <button aria-label="คัดลอก playit Java Address" title="คัดลอก playit Java Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -925,7 +925,7 @@ export function MobileCrossplayPage({
                       {info.pinggyJavaAddress ? (
                         <>
                           <code>{info.pinggyJavaAddress}</code>
-                          <button
+                          <button aria-label="คัดลอก Pinggy Java Address" title="คัดลอก Pinggy Java Address"
                             type="button"
                             className="btn"
                             style={{ padding: '4px 8px' }}
@@ -966,7 +966,7 @@ export function MobileCrossplayPage({
                     {info.tailscaleIp ? (
                       <div className="inline-actions">
                         <code>{`${info.tailscaleIp}:${info.bedrockPort}`}</code>
-                        <button
+                        <button aria-label="คัดลอก Tailscale Bedrock Address" title="คัดลอก Tailscale Bedrock Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -985,7 +985,7 @@ export function MobileCrossplayPage({
                     {info.tailscaleIp ? (
                       <div className="inline-actions">
                         <code>{`${info.tailscaleIp}:${info.javaPort}`}</code>
-                        <button
+                        <button aria-label="คัดลอก Tailscale Java Address" title="คัดลอก Tailscale Java Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -1015,7 +1015,7 @@ export function MobileCrossplayPage({
                     {lanIp ? (
                       <div className="inline-actions">
                         <code>{`${lanIp}:${info.bedrockPort}`}</code>
-                        <button
+                        <button aria-label="คัดลอก LAN Bedrock Address" title="คัดลอก LAN Bedrock Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -1032,7 +1032,7 @@ export function MobileCrossplayPage({
                     {lanIp ? (
                       <div className="inline-actions">
                         <code>{`${lanIp}:${info.javaPort}`}</code>
-                        <button
+                        <button aria-label="คัดลอก LAN Java Address" title="คัดลอก LAN Java Address"
                           type="button"
                           className="btn"
                           style={{ padding: '4px 8px' }}
@@ -1055,7 +1055,7 @@ export function MobileCrossplayPage({
 
           <div className="card">
             <p className="card-title">ขั้นตอนเชื่อมจาก Minecraft มือถือ (iOS / Android Bedrock)</p>
-            <ol className="card-sub" style={{ paddingLeft: 18, lineHeight: 1.8, color: '#e8eef0' }}>
+            <ol className="card-sub" style={{ paddingLeft: 18, lineHeight: 1.8, color: 'var(--text-primary)' }}>
               <li>เปิด Minecraft บนมือถือ เข้าเมนู <strong>Play → Servers → Add Server</strong></li>
               <li>
                 ใส่ Server Address ตามช่องทางด้านบน (เช่น <code>{info.playitBedrockHost ?? info.tailscaleIp ?? lanIp ?? '<IP>'}</code>) และ Port:{' '}
@@ -1090,6 +1090,7 @@ export function MobileCrossplayPage({
               </button>
             </div>
             <pre
+              tabIndex={0}
               style={{
                 marginTop: 10,
                 padding: 12,

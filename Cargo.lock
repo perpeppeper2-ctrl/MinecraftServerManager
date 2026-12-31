@@ -55,7 +55,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -556,7 +556,7 @@ dependencies = [
 
 [[package]]
 name = "database"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "rusqlite",
@@ -829,6 +829,18 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
+name = "fastnbt"
+version = "2.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a2c188da1edcbe4399942b6bd85345e209463064bfa6a310cb1036a2cfb9e39"
+dependencies = [
+ "byteorder",
+ "cesu8",
+ "serde",
+ "serde_bytes",
+]
 
 [[package]]
 name = "fastrand"
@@ -1686,7 +1698,7 @@ dependencies = [
 
 [[package]]
 name = "launcher-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -1849,23 +1861,26 @@ checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
 
 [[package]]
 name = "minecraft-server-manager-desktop"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "app-core",
  "chrono",
  "database",
  "launcher-core",
+ "rfd",
  "serde",
  "serde_json",
  "server-core",
  "server-fabric",
  "sha2",
+ "sysinfo",
  "tauri",
  "tauri-build",
  "tracing",
  "tracing-subscriber",
  "ureq",
  "uuid",
+ "windows-sys 0.61.2",
  "zip",
 ]
 
@@ -2631,6 +2646,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "rfd"
+version = "0.17.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20dafead71c16a34e1ff357ddefc8afc11e7d51d6d2b9fbd07eaa48e3e540220"
+dependencies = [
+ "block2",
+ "dispatch2",
+ "js-sys",
+ "libc",
+ "log",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-foundation",
+ "percent-encoding",
+ "raw-window-handle",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "rsqlite-vfs"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2816,6 +2854,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_bytes"
+version = "0.11.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
+dependencies = [
+ "serde",
+ "serde_core",
+]
+
+[[package]]
 name = "serde_core"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2925,10 +2973,13 @@ dependencies = [
 
 [[package]]
 name = "server-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "app-core",
+ "base64 0.23.1",
  "chrono",
+ "fastnbt",
+ "flate2",
  "serde",
  "serde_json",
  "sha2",
@@ -2941,7 +2992,7 @@ dependencies = [
 
 [[package]]
 name = "server-fabric"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "app-core",
  "serde",

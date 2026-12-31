@@ -27,7 +27,8 @@ use server_core::mods::{
 };
 use server_core::properties::{read_server_properties, write_server_properties_safely};
 use server_core::slp_ping::ping_minecraft_server;
-use server_core::worlds::{inspect_world, WorldInfo};
+use server_core::world_library;
+use server_core::worlds::WorldInfo;
 use tauri::State;
 use uuid::Uuid;
 
@@ -224,24 +225,113 @@ pub fn launch_horizon_solo(
 }
 
 #[tauri::command]
-pub fn list_server_worlds(state: State<'_, AppState>) -> Result<Vec<WorldInfo>, String> {
-    let records = {
-        let db = state
-            .db
-            .lock()
-            .map_err(|_| "database lock poisoned".to_string())?;
-        db.list_server_instances().map_err(|e| e.to_string())?
-    };
-    let mut worlds = Vec::with_capacity(records.len());
-    for rec in records {
-        worlds.push(inspect_world(
-            &rec.id,
-            &rec.name,
-            Path::new(&rec.working_dir),
-            rec.world_dir.as_deref().map(Path::new),
-        ));
+pub async fn list_server_worlds(
+    instance_id: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<WorldInfo>, String> {
+    let rec = state
+        .db
+        .lock()
+        .map_err(|_| "database busy")?
+        .get_server_instance(&instance_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("server not found")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        world_library::list(&rec.id, &rec.name, Path::new(&rec.working_dir))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn pick_world_source(zip: bool) -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(move || {
+        let dialog = rfd::FileDialog::new().set_title("เลือกโลก Minecraft Java Edition");
+        let picked = if zip {
+            dialog.add_filter("Minecraft ZIP", &["zip"]).pick_file()
+        } else {
+            dialog.pick_folder()
+        };
+        picked.map(|p| p.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string());
+    #[cfg(not(windows))]
+    {
+        let _ = zip;
+        Err("กรุณาลากโฟลเดอร์หรือไฟล์ ZIP มาวางในหน้านี้".into())
     }
-    Ok(worlds)
+}
+
+#[tauri::command]
+pub async fn add_server_world(
+    instance_id: String,
+    name: String,
+    source: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let rec = state
+        .db
+        .lock()
+        .map_err(|_| "database busy")?
+        .get_server_instance(&instance_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("server not found")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        world_library::add(
+            Path::new(&rec.working_dir),
+            &name,
+            source.as_deref().map(Path::new),
+            &rec.minecraft_version,
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn select_server_world(
+    instance_id: String,
+    name: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let _guard = state
+        .launch_guard
+        .try_lock()
+        .map_err(|_| "เซิร์ฟเวอร์กำลังเริ่มทำงาน")?;
+    let mut db = state.db.lock().map_err(|_| "database busy")?;
+    let rec = db
+        .get_server_instance(&instance_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("server not found")?;
+    let root = Path::new(&rec.working_dir);
+    if state.process_manager.is_running(&instance_id)
+        || !server_core::port_probe::is_port_available(read_backend_server_port(root, rec.port))
+    {
+        return Err("กรุณาหยุดเซิร์ฟเวอร์ก่อนสลับโลก หรือเช็กพอร์ตที่ถูกใช้งาน".into());
+    }
+    let backup = world_library::select(
+        root,
+        Path::new(&rec.backup_dir),
+        &name,
+        &rec.minecraft_version,
+    )
+    .map_err(|e| e.to_string())?;
+    if let Err(err) = db.select_world(&instance_id, &name, &root.join(&name).to_string_lossy()) {
+        fs::copy(&backup, root.join("server.properties"))
+            .map_err(|e| format!("คืนการตั้งค่าไม่สำเร็จ {e} ดูไฟล์ {}", backup.display()))?;
+        return Err(err.to_string());
+    }
+    let _ = db.record_instance_event(
+        "info",
+        "world",
+        Some(&instance_id),
+        &format!("Selected world {name}"),
+    );
+    Ok(())
 }
 
 #[tauri::command]
@@ -270,9 +360,7 @@ pub fn toggle_instance_mod(
     enable: bool,
     state: State<'_, AppState>,
 ) -> Result<String, String> {
-    if state.process_manager.is_running(&instance_id) {
-        return Err("กรุณาหยุด Server ก่อนเปิด/ปิดไฟล์ Mod".to_string());
-    }
+    crate::require_stopped(&state, &instance_id)?;
     let mods_dir = {
         let db = state
             .db
@@ -316,9 +404,7 @@ pub async fn install_fabric_mod_online(
     project_id_or_slug: String,
     state: State<'_, AppState>,
 ) -> Result<String, String> {
-    if state.process_manager.is_running(&instance_id) {
-        return Err("กรุณาหยุด Server ก่อนติดตั้ง Mod ใหม่".to_string());
-    }
+    crate::require_stopped(&state, &instance_id)?;
     let (mods_dir, mc_ver) = {
         let db = state
             .db
@@ -484,9 +570,7 @@ pub async fn restore_server_backup(
             .ok_or_else(|| "server instance not found".to_string())?;
         (backup, srv)
     };
-    if state.process_manager.is_running(&srv.id) {
-        return Err("กรุณาหยุด Server ก่อนทำการ Restore Backup".to_string());
-    }
+    crate::require_stopped(&state, &srv.id)?;
 
     let archive = PathBuf::from(&backup.archive_path);
     let wd = PathBuf::from(&srv.working_dir);
@@ -500,6 +584,11 @@ pub async fn restore_server_backup(
     .map_err(|e| e.to_string())?;
 
     if let Ok(db) = state.db.lock() {
+        let root = Path::new(&srv.working_dir);
+        let active = world_library::active_name(root).map_err(|e| e.to_string())?;
+        let mut db = db;
+        db.select_world(&srv.id, &active, &root.join(&active).to_string_lossy())
+            .map_err(|e| e.to_string())?;
         let sid = format!("bkp-{}", Uuid::new_v4());
         let _ = db.insert_backup(&NewBackupInput {
             id: &sid,
@@ -2472,6 +2561,9 @@ pub async fn set_server_whitelist_enabled(
     enabled: bool,
     state: State<'_, AppState>,
 ) -> Result<bool, String> {
+    if !state.process_manager.is_running(&instance_id) {
+        crate::require_stopped(&state, &instance_id)?;
+    }
     let (wd, backup_dir, port) = {
         let db = state
             .db
@@ -2761,11 +2853,7 @@ pub async fn enable_mobile_crossplay(
     instance_id: String,
     state: State<'_, AppState>,
 ) -> Result<Vec<String>, String> {
-    if state.process_manager.is_running(&instance_id) {
-        return Err(
-            "กรุณาหยุด Server ก่อนติดตั้ง Mod สำหรับมือถือ (Fabric API + Geyser + Floodgate)".to_string(),
-        );
-    }
+    crate::require_stopped(&state, &instance_id)?;
     let (mods_dir, mc_ver) = {
         let db = state
             .db

@@ -1,6 +1,6 @@
 {
   "name": "msm-desktop",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,15 +11,20 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource-variable/anuphan": "^6.0.2",
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "@fontsource-variable/noto-sans-thai": "^6.0.1",
     "@tauri-apps/api": "2.13.0",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "6.4.0",
     "typescript": "^5.8.3",
     "vite": "8.4.6"

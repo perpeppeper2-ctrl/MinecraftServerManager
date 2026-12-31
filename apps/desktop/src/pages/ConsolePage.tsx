@@ -24,18 +24,25 @@ export function ConsolePage({
   const [error, setError] = useState<string | null>(null);
   const lastIdRef = useRef(0);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const selected=instances.find(i=>i.record.id===selectedId);
+  const external=selected?.external;
 
   useEffect(() => {
     setLines([]);
     setStatus(null);
     lastIdRef.current = 0;
-  }, [selectedId]);
+  }, [selectedId, external]);
 
   useEffect(() => {
     if (!isTauri || !selectedId) return;
     let active = true;
     const poll = async () => {
       try {
+        if (external) {
+          const tail=await invoke<ConsoleLine[]>('external_log_tail',{instanceId:selectedId});
+          if (active) setLines(tail);
+          return;
+        }
         const [rt, newLines] = await invoke<[ManagedServerStatus, ConsoleLine[]]>(
           'get_server_console',
           { instanceId: selectedId, afterId: lastIdRef.current }
@@ -51,12 +58,12 @@ export function ConsolePage({
       }
     };
     void poll();
-    const timer = window.setInterval(() => void poll(), 900);
+    const timer = window.setInterval(() => void poll(), external?3500:900);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [isTauri, selectedId]);
+  }, [isTauri, selectedId, external]);
 
   useEffect(() => {
     if (boxRef.current) {
@@ -82,7 +89,7 @@ export function ConsolePage({
     return true;
   });
 
-  const running = status ? ['starting', 'online', 'stopping'].includes(status.state) : false;
+  const running = !external && status && ['starting', 'online', 'stopping'].includes(status.state);
 
   return (
     <div className="stack-gap">
@@ -90,7 +97,7 @@ export function ConsolePage({
         <div className="form-grid">
           <div className="field">
             <label>เลือก Server</label>
-            <select value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
+            <select aria-label="Select server" value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
               {instances.length === 0 && <option value="">ไม่มี Server Instance</option>}
               {instances.map((i) => (
                 <option key={i.record.id} value={i.record.id}>
@@ -102,7 +109,7 @@ export function ConsolePage({
           <div className="field">
             <label>Filter Level</label>
             <select
-              value={filterLevel}
+              aria-label="Filter level" value={filterLevel}
               onChange={(e) => setFilterLevel(e.target.value as 'all' | 'warn' | 'error')}
             >
               <option value="all">ทั้งหมด</option>
@@ -119,7 +126,8 @@ export function ConsolePage({
             />
           </div>
         </div>
-        {status && (
+        {external && <p className="card-sub external-note">{selected.runtime.state.toUpperCase()} · PID {selected.runtime.pid} · อ่านบันทึกจาก logs/latest.log ของโปรเซสเดิมได้อย่างเดียว</p>}
+        {!external && status && (
           <p className="card-sub" style={{ marginTop: 10 }}>
             สถานะจริง: <strong>{status.state.toUpperCase()}</strong>
             {status.pid ? ` · PID ${status.pid}` : ''} · Log lines: {status.logLineCount} (ข้อมูลลับถูก Redact อัตโนมัติ)
@@ -134,7 +142,7 @@ export function ConsolePage({
       )}
 
       <div className="card">
-        <div className="console-box" ref={boxRef}>
+        <div className="console-box" ref={boxRef} tabIndex={0} role="region" aria-label="บันทึกคอนโซลเซิร์ฟเวอร์">
           {filtered.length === 0 ? (
             <p className="card-sub">ยังไม่มี log สำหรับ Server ที่เลือก</p>
           ) : (

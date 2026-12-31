@@ -484,6 +484,33 @@ impl Database {
         Ok(())
     }
 
+    pub fn select_world(
+        &mut self,
+        instance_id: &str,
+        name: &str,
+        dir: &str,
+    ) -> Result<(), DbError> {
+        let tx = self.conn.transaction()?;
+        let server_id: String = tx.query_row(
+            "SELECT server_id FROM server_instances WHERE id=?1",
+            [instance_id],
+            |r| r.get(0),
+        )?;
+        tx.execute("INSERT INTO worlds (id,server_id,name,world_dir,created_at) VALUES ('world-'||lower(hex(randomblob(16))),?1,?2,?3,?4) ON CONFLICT(world_dir) DO NOTHING",
+            params![server_id,name,dir,Utc::now().to_rfc3339()])?;
+        let id: String = tx.query_row(
+            "SELECT id FROM worlds WHERE server_id=?1 AND world_dir=?2",
+            params![server_id, dir],
+            |r| r.get(0),
+        )?;
+        tx.execute(
+            "UPDATE server_instances SET world_id=?1,updated_at=?2 WHERE id=?3",
+            params![id, Utc::now().to_rfc3339(), instance_id],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn delete_server_instance_record(&mut self, instance_id: &str) -> Result<(), DbError> {
         let Some(rec) = self.get_server_instance(instance_id)? else {
             return Ok(());
@@ -906,6 +933,22 @@ mod tests {
         assert!(!created.eula_accepted);
         assert!(db.world_dir_in_use("C:\\servers\\s1\\world").unwrap());
 
+        db.select_world("inst-1", "Second", r"C:\servers\s1\Second")
+            .unwrap();
+        assert_eq!(
+            db.get_server_instance("inst-1")
+                .unwrap()
+                .unwrap()
+                .world_dir
+                .as_deref(),
+            Some(r"C:\servers\s1\Second")
+        );
+        db.select_world("inst-1", "world", &input.world_dir)
+            .unwrap();
+        assert_eq!(
+            db.get_server_instance("inst-1").unwrap().unwrap().world_dir,
+            Some(input.world_dir.clone())
+        );
         db.update_server_instance_eula("inst-1", true).unwrap();
         db.update_server_instance_status("inst-1", "online")
             .unwrap();

@@ -63,7 +63,7 @@ export function PlayersPage({
       <div className="card">
         <div className="field" style={{ maxWidth: 320 }}>
           <label>เลือก Server</label>
-          <select value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
+          <select aria-label="Select server" value={selectedId} onChange={(e) => onSelectId(e.target.value)}>
             {instances.length === 0 && <option value="">ไม่มี Server Instance</option>}
             {instances.map((i) => (
               <option key={i.record.id} value={i.record.id}>
@@ -90,7 +90,7 @@ export function PlayersPage({
       {error && (
         <div className="card" style={{ borderColor: 'rgba(226, 100, 90, 0.5)' }}>
           <span className="pill err">Notice</span>
-          <p className="card-sub" style={{ marginTop: 8, color: '#e8eef0' }}>
+          <p className="card-sub" style={{ marginTop: 8, color: 'var(--text-primary)' }}>
             {error}
           </p>
         </div>
@@ -122,7 +122,7 @@ export function PlayersPage({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={!username.trim()}
+                disabled={!username.trim() || details.instance.external}
                 onClick={() => void act('add', username)}
               >
                 เพิ่มเข้า Whitelist
@@ -157,6 +157,7 @@ export function PlayersPage({
                         <button
                           type="button"
                           className="btn btn-danger"
+                          disabled={details.instance.external}
                           onClick={() => void act('remove', p.name)}
                         >
                           Remove

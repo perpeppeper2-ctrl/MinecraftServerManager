@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { Play, RotateCw, Square, Terminal, Trash2, Wifi } from 'lucide-react';
+import { Globe, Play, RotateCw, Square, Terminal, Trash2, Wifi } from 'lucide-react';
 import type {
   ServerDetailsView,
   ServerInstanceView,
@@ -13,6 +13,7 @@ interface ServersPageProps {
   instances: ServerInstanceView[];
   isTauri: boolean;
   onRefresh: () => Promise<void>;
+  onOpenWorlds: (id: string) => void;
   onOpenConsole: (instanceId: string) => void;
   onOpenCreate: () => void;
 }
@@ -28,6 +29,7 @@ export function ServersPage({
   instances,
   isTauri,
   onRefresh,
+  onOpenWorlds,
   onOpenConsole,
   onOpenCreate,
 }: ServersPageProps) {
@@ -95,7 +97,7 @@ export function ServersPage({
       {error && (
         <div className="card" style={{ borderColor: 'rgba(226, 100, 90, 0.5)' }}>
           <span className="pill err">Error</span>
-          <p className="card-sub" style={{ marginTop: 8, color: '#e8eef0' }}>
+          <p className="card-sub" style={{ marginTop: 8, color: 'var(--text-primary)' }}>
             {error}
           </p>
         </div>
@@ -103,7 +105,7 @@ export function ServersPage({
       {notice && (
         <div className="card" style={{ borderColor: 'rgba(46, 204, 113, 0.5)' }}>
           <span className="pill ok">Done</span>
-          <p className="card-sub" style={{ marginTop: 8, color: '#e8eef0' }}>
+          <p className="card-sub" style={{ marginTop: 8, color: 'var(--text-primary)' }}>
             {notice}
           </p>
         </div>
@@ -123,15 +125,15 @@ export function ServersPage({
         instances.map((item) => {
           const rec = item.record;
           const rt = item.runtime;
-          const isRunning = ['starting', 'online', 'stopping', 'preparing'].includes(rt.state);
+          const isRunning = item.external || ['starting', 'online', 'stopping', 'preparing'].includes(rt.state);
           const ping = pingResult[rec.id];
           return (
-            <div key={rec.id} className="card">
+            <div key={rec.id} className="card machine" data-power={rt.state}>
               <div className="page-header" style={{ marginBottom: 10 }}>
                 <div>
                   <h3 style={{ margin: '0 0 4px' }}>{rec.name}</h3>
                   <p className="card-sub">
-                    Engine: <strong>{rec.engine}</strong> · MC <strong>{rec.minecraftVersion}</strong>
+                    <strong>{rec.engine}</strong> · Minecraft <strong>{rec.minecraftVersion}</strong>
                     {rec.loaderVersion ? ` · Loader ${rec.loaderVersion}` : ''} · Port{' '}
                     <strong>{rec.port}</strong> · RAM {rec.ramMinMb}–{rec.ramMaxMb} MB
                   </p>
@@ -146,14 +148,23 @@ export function ServersPage({
                     {item.eulaFileAccepted ? 'EULA Accepted' : 'EULA Pending'}
                   </span>
                   <span className={`pill ${item.portAvailable || isRunning ? 'ok' : 'err'}`}>
-                    {isRunning ? `Port ${rec.port} Bound` : item.portAvailable ? `Port ${rec.port} Free` : `Port ${rec.port} Conflict`}
+                    {isRunning ? 'พอร์ตเกม ' + rec.port : item.portAvailable ? 'พอร์ต ' + item.backendPort + ' ว่าง' : 'พอร์ต ' + item.backendPort + ' ถูกใช้อยู่' + (item.portOwnerPid ? ' · PID '+item.portOwnerPid : '')}
                   </span>
                 </div>
               </div>
 
-              <p className="card-sub" style={{ marginBottom: 12 }}>
-                Folder: <code>{rec.workingDir}</code>
-              </p>
+              {item.external && <p className="card-sub external-note">
+                {rt.readinessDetected ? 'พบเซิร์ฟเวอร์ที่เปิดไว้ก่อนหน้านี้' : 'พบโปรเซสเดิม กำลังรอ Minecraft ตอบกลับ'} · Fabric :{item.backendPort}
+                {item.backendPort !== rec.port ? ' ผ่าน Gate :'+rec.port : ''} · ดูบันทึกได้ใน Console
+                <br/>หากต้องการควบคุมจากหน้าต่างนี้ ให้หยุดจากหน้าต่างเดิมหรือใช้ /stop ในเกมด้วยสิทธิ์ผู้ดูแล แล้วกด Start ที่นี่
+              </p>}
+              {!isRunning && !item.portAvailable && <p className="card-sub external-note">
+                ยังยืนยันไม่ได้ว่าโปรแกรมที่ใช้พอร์ตนี้เป็นเซิร์ฟเวอร์นี้
+                {rec.port===item.backendPort?' เลือกพอร์ตว่างใน Properties/RAM ก่อนเปิด':' ตรวจสอบการตั้งค่า Gate และ Fabric ก่อนเปิด'}
+              </p>}
+              {isRunning && !item.external && <p className="card-sub external-note">เซิร์ฟเวอร์ยังทำงานเมื่อย่อหน้าต่าง หยุดเซิร์ฟเวอร์ทั้งหมดก่อนออกจากแอป</p>}
+              <details className="machine-path"><summary>โลก &nbsp; <strong>{rec.worldDir?.split(/[\\/]/).pop() || 'world'}</strong> · ที่เก็บไฟล์</summary>
+                <code>{rec.workingDir}</code></details>
 
               <div className="inline-actions">
                 {!item.eulaFileAccepted && (
@@ -181,7 +192,7 @@ export function ServersPage({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={busyId === rec.id || isRunning || !item.eulaFileAccepted}
+                  disabled={busyId === rec.id || isRunning || !item.portAvailable || !item.eulaFileAccepted}
                   onClick={() =>
                     void runAction(rec.id, `เริ่มเปิด '${rec.name}' แล้ว (ดูสถานะ Online ใน Console)`, async () => {
                       await invoke('start_server', { instanceId: rec.id });
@@ -194,7 +205,7 @@ export function ServersPage({
                 <button
                   type="button"
                   className="btn"
-                  disabled={busyId === rec.id || !isRunning}
+                  disabled={busyId === rec.id || !isRunning || item.external}
                   onClick={() =>
                     void runAction(rec.id, `หยุด '${rec.name}' อย่างถูกต้องแล้ว`, async () => {
                       await invoke('stop_server', { instanceId: rec.id });
@@ -207,7 +218,7 @@ export function ServersPage({
                 <button
                   type="button"
                   className="btn"
-                  disabled={busyId === rec.id || !isRunning}
+                  disabled={busyId === rec.id || !isRunning || item.external}
                   onClick={() =>
                     void runAction(rec.id, `รีสตาร์ต '${rec.name}' เรียบร้อย`, async () => {
                       await invoke('restart_server', { instanceId: rec.id });
@@ -232,6 +243,9 @@ export function ServersPage({
                   </button>
                 )}
 
+                <button type="button" className="btn" onClick={() => onOpenWorlds(rec.id)}>
+                  <Globe size={14} /> จัดการโลก
+                </button>
                 <button type="button" className="btn" onClick={() => onOpenConsole(rec.id)}>
                   <Terminal size={14} /> Console
                 </button>
@@ -294,7 +308,7 @@ export function ServersPage({
               )}
 
               {rt.lastError && (
-                <p className="card-sub" style={{ marginTop: 8, color: '#ffb8b2' }}>
+                <p className="card-sub" style={{ marginTop: 8, color: 'var(--danger)' }}>
                   Last error: {rt.lastError}
                 </p>
               )}
@@ -318,9 +332,10 @@ export function ServersPage({
               />
             </div>
             <div className="field">
-              <label>Server Port</label>
+              <label>{editing.instance.backendPort !== editing.instance.record.port ? 'พอร์ตภายใน Gate (เข้าเล่น :' + editing.instance.record.port + ')' : 'Server Port'}</label>
               <input
                 type="number"
+                disabled={editing.instance.backendPort !== editing.instance.record.port}
                 value={editProps.serverPort}
                 onChange={(e) => setEditProps({ ...editProps, serverPort: Number(e.target.value) })}
               />

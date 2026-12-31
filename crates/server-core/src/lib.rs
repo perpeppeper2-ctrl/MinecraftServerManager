@@ -8,6 +8,7 @@ pub mod process;
 pub mod properties;
 pub mod slp_ping;
 pub mod validation;
+pub mod world_library;
 pub mod worlds;
 
 use thiserror::Error;

@@ -38,14 +38,14 @@ fn read_varint<R: Read>(reader: &mut R) -> std::io::Result<i32> {
     loop {
         reader.read_exact(&mut buf)?;
         let val = (buf[0] & 0x7F) as i32;
-        result |= val << (7 * num_read);
-        num_read += 1;
-        if num_read > 5 {
+        if num_read >= 5 {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 "VarInt too big",
             ));
         }
+        result |= val << (7 * num_read);
+        num_read += 1;
         if (buf[0] & 0x80) == 0 {
             break;
         }
@@ -177,7 +177,7 @@ pub fn ping_minecraft_server(host: &str, port: u16, timeout: Duration) -> Server
                 }
             });
             ServerPingResult {
-                online: true,
+                online: version_name.is_some() && protocol.is_some(),
                 latency_ms: Some(latency_ms),
                 version_name,
                 protocol,

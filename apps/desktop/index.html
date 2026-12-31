@@ -3,10 +3,98 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Minecraft Server Manager</title>
+    <title>Minecraft Server Manager — Orrery</title>
+    <meta
+      name="description"
+      content="ศูนย์ควบคุมเซิร์ฟเวอร์ Minecraft บนเครื่องคุณเอง สำรวจแกลเลอรี 3D และเกาะในวงแหวนทองเหลืองเพื่อจัดการเซิร์ฟเวอร์ โลก ม็อด ผู้เล่น คอนโซล และแบ็กอัปในที่เดียว"
+    />
+    <meta name="theme-color" content="#191714" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Minecraft Server Manager — Orrery" />
+    <meta
+      property="og:description"
+      content="เข้าแกลเลอรี 3D เปิดคอนโซลที่โต๊ะทำงาน จัดการม็อดจากชั้นหนังสือ และเลือกโลก Minecraft ของคุณ"
+    />
+    <meta property="og:image" content="/orrery.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="http://127.0.0.1/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Minecraft Server Manager",
+        "alternateName": "Orrery",
+        "inLanguage": "th",
+        "description": "ศูนย์ควบคุมเซิร์ฟเวอร์ Minecraft บนเครื่องคุณเอง พร้อมเกาะ 3D และบ้านไม้ที่เดินได้จริง"
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #191714;
+        color: #f6f0e1;
+      }
+      #root {
+        height: 100%;
+      }
+      .boot {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 18px;
+        padding: 0 clamp(24px, 8vw, 120px);
+        box-sizing: border-box;
+        background:
+          radial-gradient(900px 520px at 80% 10%, rgba(255, 179, 122, 0.12), transparent 60%),
+          linear-gradient(180deg, #332820, #191714);
+        font-family: 'Noto Sans Thai Variable', 'Segoe UI', system-ui, sans-serif;
+      }
+      .boot p {
+        margin: 0;
+        max-width: 58ch;
+        font-size: 15px;
+        line-height: 1.65;
+        color: #a6c1b1;
+      }
+      .boot .boot-kicker {
+        font: 600 11px/1.4 ui-monospace, Consolas, monospace;
+        letter-spacing: 0.18em;
+        color: #ffb37a;
+      }
+      .boot h1 {
+        margin: 0;
+        font-family: 'Anuphan Variable', 'Noto Sans Thai Variable', 'Segoe UI', sans-serif;
+        font-weight: 700;
+        font-size: clamp(40px, 7vw, 96px);
+        line-height: 0.95;
+        letter-spacing: -0.035em;
+        color: #f6f0e1;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="boot" aria-label="Minecraft Server Manager">
+        <p class="boot-kicker">ORRERY · LOCAL FIRST</p>
+        <h1>Minecraft Server Manager</h1>
+        <p>
+          ศูนย์ควบคุมเซิร์ฟเวอร์ Minecraft บนเครื่องคุณเอง เดินเข้าไปในโลก 3D ของเกาะและบ้านไม้
+          เพื่อจัดการเซิร์ฟเวอร์ โลก ม็อด ผู้เล่น คอนโซล และแบ็กอัป จากที่เดียว
+          เกาะกลางป่า น้ำตกและทะเลสาบ ระเบียงหน้าบ้าน โต๊ะทำงาน ชั้นหนังสือ และหีบสมบัติ คือหกบทที่พากล้องไถลไปทุกเครื่องมือ
+          สร้างเซิร์ฟเวอร์ใหม่ เลือกเวอร์ชันและตัวโหลด ตั้งค่า RAM และ EULA เปิดคอนโซลดูบันทึกแบบสด ๆ
+          จัดการผู้เล่นและไวท์ลิสต์ เปิดพอร์ตสำหรับ Crossplay ผ่าน Geyser และ Bedrock เปิดปิดมอด ปลั๊กอิน และทรัพยากรแพ็ก
+          ตรวจสอบซีพียู แรม และพื้นที่ดิสก์ เรียกดูประวัติเหตุการณ์ทั้งหมด ย้อนกลับสำเนาสำรองได้ในคลิกเดียว
+          สลับธีมกลางวันและกลางคืน ปรับโหมดประสิทธิภาพตามเครื่อง และเดินสำรวจภายในบ้านด้วยปุ่ม WASD ได้ตลอดเวลา
+          ทุกคำสั่งทำงานจริงบนเครื่องผ่าน Tauri และ SQLite รุ่นเว็บสาธิตใช้ข้อมูลตัวอย่าง
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

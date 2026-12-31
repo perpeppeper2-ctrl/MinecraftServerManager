@@ -26,7 +26,7 @@ function suggestServerName(existing: ServerInstanceView[]): string {
 }
 
 function suggestFreePort(existing: ServerInstanceView[]): number {
-  const used = new Set(existing.map((i) => i.record.port));
+  const used = new Set(existing.flatMap((i) => i.reservedPorts));
   let port = 25565;
   while (used.has(port) && port < 65535) {
     port += 1;
@@ -62,7 +62,7 @@ export function CreateServerPage({
   }, [existingInstances, name]);
 
   const duplicatePort = useMemo(
-    () => existingInstances.some((i) => i.record.port === port),
+    () => existingInstances.some((i) => i.reservedPorts.includes(port)),
     [existingInstances, port]
   );
 
@@ -122,7 +122,7 @@ export function CreateServerPage({
         <div className="inline-actions" style={{ marginTop: 12 }}>
           <div className="field" style={{ width: 180 }}>
             <label>Minecraft Version</label>
-            <input value={mcVersion} onChange={(e) => setMcVersion(e.target.value)} />
+            <input aria-label="Minecraft Version" value={mcVersion} onChange={(e) => setMcVersion(e.target.value)} />
           </div>
           <button
             type="button"
@@ -140,7 +140,7 @@ export function CreateServerPage({
           <div className="form-grid" style={{ marginTop: 14 }}>
             <div className="field">
               <label>Fabric Loader (ดึงจริงจาก API)</label>
-              <select value={loaderVersion} onChange={(e) => setLoaderVersion(e.target.value)}>
+              <select aria-label="Fabric Loader" value={loaderVersion} onChange={(e) => setLoaderVersion(e.target.value)}>
                 {meta.availableLoaders.map((v) => (
                   <option key={v} value={v}>
                     {v} {v === meta.recommendedLoader ? '(แนะนำ/Stable)' : ''}
@@ -150,7 +150,7 @@ export function CreateServerPage({
             </div>
             <div className="field">
               <label>Fabric Installer (ดึงจริงจาก API)</label>
-              <select value={installerVersion} onChange={(e) => setInstallerVersion(e.target.value)}>
+              <select aria-label="Fabric Installer" value={installerVersion} onChange={(e) => setInstallerVersion(e.target.value)}>
                 {meta.availableInstallers.map((v) => (
                   <option key={v} value={v}>
                     {v} {v === meta.recommendedInstaller ? '(แนะนำ/Stable)' : ''}
@@ -167,9 +167,9 @@ export function CreateServerPage({
         <div className="form-grid">
           <div className="field">
             <label>ชื่อ Server</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} />
+            <input aria-label="ชื่อ Server" value={name} onChange={(e) => setName(e.target.value)} />
             {duplicateName && (
-              <span className="card-sub" style={{ color: '#ffb8b2' }}>
+              <span className="card-sub" style={{ color: 'var(--danger)' }}>
                 ชื่อนี้มีอยู่ในระบบแล้ว กรุณาเปลี่ยนชื่ออื่น
               </span>
             )}
@@ -178,11 +178,12 @@ export function CreateServerPage({
             <label>Port (ตรวจชนอัตโนมัติตอน Start)</label>
             <input
               type="number"
+              aria-label="Port"
               value={port}
               onChange={(e) => setPort(Number(e.target.value))}
             />
             {duplicatePort && (
-              <span className="card-sub" style={{ color: '#ffb8b2' }}>
+              <span className="card-sub" style={{ color: 'var(--danger)' }}>
                 พอร์ต {port} ถูกใช้โดยเซิร์ฟเวอร์อื่นในระบบแล้ว
               </span>
             )}
@@ -191,6 +192,7 @@ export function CreateServerPage({
             <label>RAM Min (MB)</label>
             <input
               type="number"
+              aria-label="RAM Min (MB)"
               value={ramMinMb}
               onChange={(e) => setRamMinMb(Number(e.target.value))}
             />
@@ -204,13 +206,14 @@ export function CreateServerPage({
             </label>
             <input
               type="number"
+              aria-label="RAM Max (MB)"
               value={ramMaxMb}
               onChange={(e) => setRamMaxMb(Number(e.target.value))}
             />
           </div>
           <div className="field">
             <label>MOTD</label>
-            <input value={motd} onChange={(e) => setMotd(e.target.value)} />
+            <input aria-label="MOTD" value={motd} onChange={(e) => setMotd(e.target.value)} />
           </div>
         </div>
         <p className="card-sub" style={{ marginTop: 12 }}>
@@ -234,7 +237,7 @@ export function CreateServerPage({
       {error && (
         <div className="card" style={{ borderColor: 'rgba(226, 100, 90, 0.5)' }}>
           <span className="pill err">Error</span>
-          <p className="card-sub" style={{ marginTop: 8, color: '#e8eef0' }}>
+          <p className="card-sub" style={{ marginTop: 8, color: 'var(--text-primary)' }}>
             {error}
           </p>
         </div>
@@ -251,7 +254,7 @@ export function CreateServerPage({
             ตำแหน่ง: <code>{createdInfo.instance.record.workingDir}</code>
           </p>
           {createdInfo.ramWarning && (
-            <p className="card-sub" style={{ color: '#f3b14a', marginTop: 6 }}>
+            <p className="card-sub" style={{ color: 'var(--amber)', marginTop: 6 }}>
               คำเตือน RAM: {createdInfo.ramWarning}
             </p>
           )}

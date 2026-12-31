@@ -28,11 +28,14 @@ use server_fabric::{
 use tauri::{Manager, State};
 use uuid::Uuid;
 
+mod catalog;
 mod features;
 mod installers;
+mod listeners;
 
 pub(crate) struct AppState {
     pub(crate) db: Mutex<Database>,
+    pub(crate) launch_guard: Mutex<()>,
     pub(crate) process_manager: ServerProcessManager,
     pub(crate) portable_jdk_candidates: Vec<PathBuf>,
     pub(crate) default_servers_root: PathBuf,
@@ -64,11 +67,15 @@ struct EventItem {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ServerInstanceView {
+    external: bool,
+    port_owner_pid: Option<u32>,
     record: ServerInstanceRecord,
     runtime: ManagedServerStatus,
     eula_file_accepted: bool,
     jar_exists: bool,
     port_available: bool,
+    backend_port: u16,
+    reserved_ports: Vec<u16>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -124,19 +131,110 @@ fn lifecycle_label(state: ServerLifecycleState) -> &'static str {
 }
 
 fn build_instance_view(pm: &ServerProcessManager, rec: ServerInstanceRecord) -> ServerInstanceView {
-    let runtime = pm.status(&rec.id);
+    let mut runtime = pm.status(&rec.id);
     let working = Path::new(&rec.working_dir);
     let eula_file_accepted = read_eula_accepted(working);
     let jar_exists = working.join("server.jar").is_file();
     let backend_port = features::read_backend_server_port(working, rec.port);
     let port_available = is_port_available(backend_port);
+    let listener = if !port_available
+        && matches!(
+            runtime.state,
+            ServerLifecycleState::Offline | ServerLifecycleState::Failed
+        ) {
+        listeners::inspect(backend_port, working)
+    } else {
+        None
+    };
+    let external = listener.as_ref().is_some_and(|l| l.same_server);
+    let port_owner_pid = listener.map(|l| l.pid);
+    if external {
+        let ready =
+            ping_minecraft_server("127.0.0.1", backend_port, Duration::from_millis(550)).online;
+        runtime.pid = port_owner_pid;
+        runtime.state = if ready {
+            ServerLifecycleState::Online
+        } else {
+            ServerLifecycleState::Recovering
+        };
+        runtime.readiness_detected = ready;
+        runtime.last_error = None;
+        runtime.last_exit_code = None;
+    }
+    let mut reserved_ports = vec![rec.port, backend_port];
+    if rec.port != backend_port {
+        if let Some(dir) = working.parent().and_then(Path::parent) {
+            if let Ok(config) = fs::read_to_string(dir.join("minekube-gate/config.yml")) {
+                for line in config.lines() {
+                    if let Some(addr) = line.trim().strip_prefix("geyserListenAddr:") {
+                        if let Some(port) = addr.split('#').next().and_then(|v| {
+                            v.trim()
+                                .trim_matches(['\'', '"'])
+                                .rsplit(':')
+                                .next()?
+                                .parse::<u16>()
+                                .ok()
+                        }) {
+                            reserved_ports.push(port);
+                        }
+                    }
+                }
+            }
+        }
+    }
     ServerInstanceView {
+        external,
+        port_owner_pid,
         record: rec,
         runtime,
         eula_file_accepted,
         jar_exists,
         port_available,
+        backend_port,
+        reserved_ports,
     }
+}
+
+fn check_port_assignment(
+    db: &Database,
+    pm: &ServerProcessManager,
+    port: u16,
+    except: Option<&str>,
+) -> Result<(), String> {
+    for rec in db.list_server_instances().map_err(|e| e.to_string())? {
+        if Some(rec.id.as_str()) != except {
+            let view = build_instance_view(pm, rec);
+            if view.reserved_ports.contains(&port) {
+                return Err(format!(
+                    "พอร์ต {port} ถูกจองไว้สำหรับ {} กรุณาเลือกพอร์ตอื่น",
+                    view.record.name
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn require_stopped(state: &AppState, id: &str) -> Result<(), String> {
+    if state.process_manager.is_running(id) {
+        return Err("กรุณาหยุดเซิร์ฟเวอร์ก่อนดำเนินการ".into());
+    }
+    let rec = state
+        .db
+        .lock()
+        .map_err(|_| "database lock poisoned")?
+        .get_server_instance(id)
+        .map_err(|e| e.to_string())?
+        .ok_or("server not found")?;
+    let root = Path::new(&rec.working_dir);
+    let port = features::read_backend_server_port(root, rec.port);
+    if !is_port_available(port) && listeners::inspect(port, root).is_some_and(|l| l.same_server) {
+        return Err(format!(
+            "{} เปิดอยู่ในโปรเซสเดิมที่พอร์ต {port} กรุณาหยุดจากช่องทางเดิมก่อน",
+            rec.name
+        ));
+    }
+    Ok(())
 }
 
 fn sync_runtime_status_to_db(state: &AppState, instance_id: &str) {
@@ -147,7 +245,7 @@ fn sync_runtime_status_to_db(state: &AppState, instance_id: &str) {
 }
 
 #[tauri::command]
-fn get_app_status(state: State<'_, AppState>) -> Result<AppStatus, String> {
+async fn get_app_status(state: State<'_, AppState>) -> Result<AppStatus, String> {
     let (database, performance_mode, ids) = {
         let db = state
             .db
@@ -160,16 +258,18 @@ fn get_app_status(state: State<'_, AppState>) -> Result<AppStatus, String> {
             .unwrap_or_else(|| "\"performance\"".to_string());
         let performance_mode =
             serde_json::from_str::<String>(&raw_mode).unwrap_or_else(|_| "performance".to_string());
-        let ids: Vec<String> = db
-            .list_server_instances()
-            .map(|list| list.into_iter().map(|i| i.id).collect())
-            .unwrap_or_default();
+        let ids = db.list_server_instances().unwrap_or_default();
         (database, performance_mode, ids)
     };
-    let online_server_count = ids
-        .iter()
-        .filter(|id| state.process_manager.status(id).state == ServerLifecycleState::Online)
-        .count();
+    let manager = state.process_manager.clone();
+    let online_server_count = tauri::async_runtime::spawn_blocking(move || {
+        ids.into_iter()
+            .map(|rec| build_instance_view(&manager, rec))
+            .filter(|v| v.runtime.state == ServerLifecycleState::Online)
+            .count()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     let java = detect_java_runtime(&state.portable_jdk_candidates);
     let system = collect_system_snapshot().map_err(|e| e.to_string())?;
 
@@ -242,7 +342,9 @@ async fn fetch_fabric_metadata(minecraft_version: String) -> Result<FabricMetada
 }
 
 #[tauri::command]
-fn list_server_instances(state: State<'_, AppState>) -> Result<Vec<ServerInstanceView>, String> {
+async fn list_server_instances(
+    state: State<'_, AppState>,
+) -> Result<Vec<ServerInstanceView>, String> {
     let records = {
         let db = state
             .db
@@ -250,17 +352,30 @@ fn list_server_instances(state: State<'_, AppState>) -> Result<Vec<ServerInstanc
             .map_err(|_| "database lock poisoned".to_string())?;
         db.list_server_instances().map_err(|e| e.to_string())?
     };
-    let mut views = Vec::with_capacity(records.len());
-    for rec in records {
-        let view = build_instance_view(&state.process_manager, rec);
+    let pm = state.process_manager.clone();
+    let mut views = tauri::async_runtime::spawn_blocking(move || {
+        records
+            .into_iter()
+            .map(|rec| build_instance_view(&pm, rec))
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    for view in &mut views {
         let live = lifecycle_label(view.runtime.state);
         if live != view.record.status {
             if let Ok(db) = state.db.lock() {
                 let _ = db.update_server_instance_status(&view.record.id, live);
             }
         }
-        views.push(view);
+        view.record.status = live.to_string();
     }
+    views.sort_by_key(|v| {
+        (
+            v.runtime.state != ServerLifecycleState::Online,
+            v.record.port,
+        )
+    });
     Ok(views)
 }
 
@@ -338,6 +453,7 @@ async fn create_fabric_server(
                 "ชื่อเซิร์ฟเวอร์ '{name}' มีอยู่ในระบบแล้ว กรุณาเปลี่ยนชื่ออื่น (เช่น '{name} 2')"
             ));
         }
+        check_port_assignment(&db, &state.process_manager, port, None)?;
         if db.server_port_in_use(port).map_err(|e| e.to_string())? {
             let suggested_port = port.saturating_add(1);
             return Err(format!(
@@ -407,6 +523,7 @@ async fn create_fabric_server(
             .db
             .lock()
             .map_err(|_| "database lock poisoned".to_string())?;
+        check_port_assignment(&db, &state.process_manager, port, None)?;
         let created = match db.create_server_instance(&input) {
             Ok(c) => c,
             Err(e) => {
@@ -486,9 +603,7 @@ fn update_server_settings(
     request: UpdateServerSettingsRequest,
     state: State<'_, AppState>,
 ) -> Result<ServerDetailsView, String> {
-    if state.process_manager.is_running(&request.instance_id) {
-        return Err("Stop the server before editing server.properties or RAM settings".to_string());
-    }
+    require_stopped(&state, &request.instance_id)?;
     let port = validate_port(request.properties.server_port).map_err(|e| e.to_string())?;
     let sys = collect_system_snapshot().map_err(|e| e.to_string())?;
     let _ = validate_ram_budget(
@@ -508,6 +623,15 @@ fn update_server_settings(
             .get_server_instance(&request.instance_id)
             .map_err(|e| e.to_string())?
             .ok_or_else(|| "server instance not found".to_string())?;
+        let current = features::read_backend_server_port(Path::new(&rec.working_dir), rec.port);
+        if current != rec.port && port != current {
+            return Err("พอร์ตภายในเชื่อมอยู่กับ Gate กรุณาคงค่าเดิม".into());
+        }
+        if port != current && !is_port_available(port) {
+            return Err(format!("พอร์ต {port} มีโปรแกรมอื่นใช้งานอยู่ กรุณาเลือกพอร์ตว่าง"));
+        }
+        check_port_assignment(&db, &state.process_manager, port, Some(&rec.id))?;
+        let public_port = if current == rec.port { port } else { rec.port };
         write_server_properties_safely(
             Path::new(&rec.working_dir),
             Path::new(&rec.backup_dir),
@@ -516,7 +640,7 @@ fn update_server_settings(
         .map_err(|e| e.to_string())?;
         db.update_server_instance_config(
             &request.instance_id,
-            port,
+            public_port,
             request.ram_min_mb,
             request.ram_max_mb,
             None,
@@ -550,7 +674,8 @@ fn update_server_settings(
 fn prepare_start_config(
     state: &AppState,
     instance_id: &str,
-) -> Result<(StartServerConfig, String), String> {
+) -> Result<(StartServerConfig, String, bool), String> {
+    require_stopped(state, instance_id)?;
     let rec = {
         let db = state
             .db
@@ -594,7 +719,15 @@ fn prepare_start_config(
         ram_max_mb: rec.ram_max_mb,
         java_major: java.major_version.unwrap_or(0),
     };
-    Ok((cfg, rec.name))
+    let use_gate = rec.port != backend_port;
+    if use_gate
+        && !features::gate_work_dir(&state.default_servers_root)
+            .join("config.yml")
+            .is_file()
+    {
+        return Err("ไม่พบไฟล์ตั้งค่า Gate สำหรับพอร์ตเข้าเล่น".into());
+    }
+    Ok((cfg, rec.name, use_gate))
 }
 
 #[tauri::command]
@@ -602,7 +735,11 @@ fn start_server(
     instance_id: String,
     state: State<'_, AppState>,
 ) -> Result<ManagedServerStatus, String> {
-    let (cfg, name) = prepare_start_config(&state, &instance_id)?;
+    let _guard = state
+        .launch_guard
+        .try_lock()
+        .map_err(|_| "กำลังเริ่มเซิร์ฟเวอร์หรือสลับโลก")?;
+    let (cfg, name, use_gate) = prepare_start_config(&state, &instance_id)?;
     let wd = cfg.working_dir.clone();
     let jp = cfg.java_path.to_string_lossy().to_string();
     let status = state
@@ -611,7 +748,11 @@ fn start_server(
         .map_err(|e| e.to_string())?;
     sync_runtime_status_to_db(&state, &instance_id);
     let gate_dir = features::gate_work_dir(&state.default_servers_root);
-    let gate_note = match features::start_gate_for_dir(&gate_dir) {
+    let gate_note = match if use_gate {
+        features::start_gate_for_dir(&gate_dir)
+    } else {
+        Ok(None)
+    } {
         Ok(Some(gpid)) => format!(", Minekube Gate PID {gpid}"),
         Ok(None) => String::new(),
         Err(err) => format!(", Minekube Gate warning: {err}"),
@@ -640,25 +781,31 @@ async fn stop_server(
     instance_id: String,
     state: State<'_, AppState>,
 ) -> Result<ManagedServerStatus, String> {
-    let wd = {
+    let (wd, use_gate) = {
         let db = state
             .db
             .lock()
             .map_err(|_| "database lock poisoned".to_string())?;
         db.get_server_instance(&instance_id)
-            .ok()
-            .flatten()
-            .map(|r| PathBuf::from(r.working_dir))
+            .map_err(|e| e.to_string())?
+            .map(|r| {
+                let dir = PathBuf::from(r.working_dir);
+                let gate = features::read_backend_server_port(&dir, r.port) != r.port;
+                (dir, gate)
+            })
+            .ok_or("server instance not found")?
     };
     let pm = state.process_manager.clone();
     let id = instance_id.clone();
     let gate_dir = features::gate_work_dir(&state.default_servers_root);
     let status = tauri::async_runtime::spawn_blocking(move || {
         let res = pm.stop_graceful(&id, Duration::from_secs(25));
-        if let Some(dir) = wd {
-            let _ = features::stop_geyser_standalone_for_dir(&dir);
+        if res.is_ok() {
+            let _ = features::stop_geyser_standalone_for_dir(&wd);
+            if use_gate {
+                let _ = features::stop_gate_for_dir(&gate_dir);
+            }
         }
-        let _ = features::stop_gate_for_dir(&gate_dir);
         res
     })
     .await
@@ -689,9 +836,14 @@ fn force_stop_server(
     if let Ok(db) = state.db.lock() {
         if let Ok(Some(rec)) = db.get_server_instance(&instance_id) {
             let _ = features::stop_geyser_standalone_for_dir(Path::new(&rec.working_dir));
+            if features::read_backend_server_port(Path::new(&rec.working_dir), rec.port) != rec.port
+            {
+                let _ = features::stop_gate_for_dir(&features::gate_work_dir(
+                    &state.default_servers_root,
+                ));
+            }
         }
     }
-    let _ = features::stop_gate_for_dir(&features::gate_work_dir(&state.default_servers_root));
     sync_runtime_status_to_db(&state, &instance_id);
     if let Ok(db) = state.db.lock() {
         let _ = db.record_instance_event(
@@ -719,14 +871,20 @@ async fn restart_server(
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
     }
-    let (cfg, name) = prepare_start_config(&state, &instance_id)?;
+    let _guard = state
+        .launch_guard
+        .try_lock()
+        .map_err(|_| "กำลังเริ่มเซิร์ฟเวอร์หรือสลับโลก")?;
+    let (cfg, name, use_gate) = prepare_start_config(&state, &instance_id)?;
     let wd = cfg.working_dir.clone();
     let jp = cfg.java_path.to_string_lossy().to_string();
     let status = state
         .process_manager
         .start(cfg)
         .map_err(|e| e.to_string())?;
-    let _ = features::start_gate_for_dir(&features::gate_work_dir(&state.default_servers_root));
+    if use_gate {
+        let _ = features::start_gate_for_dir(&features::gate_work_dir(&state.default_servers_root));
+    }
     let _ = features::start_geyser_standalone_for_dir(&wd, &jp);
     sync_runtime_status_to_db(&state, &instance_id);
     if let Ok(db) = state.db.lock() {
@@ -753,6 +911,65 @@ fn send_server_command(
 }
 
 #[tauri::command]
+fn external_log_tail(
+    instance_id: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<ConsoleLine>, String> {
+    use server_core::logs::{classify_log_level, LogStream};
+    use std::io::{Read, Seek, SeekFrom};
+    let rec = state
+        .db
+        .lock()
+        .map_err(|_| "database lock poisoned")?
+        .get_server_instance(&instance_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("server not found")?;
+    let root = Path::new(&rec.working_dir);
+    if !listeners::inspect(features::read_backend_server_port(root, rec.port), root)
+        .is_some_and(|l| l.same_server)
+    {
+        return Ok(Vec::new());
+    }
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let path = root
+        .join("logs/latest.log")
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !path.starts_with(&root) {
+        return Err("Log outside server folder".into());
+    }
+    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let start = file
+        .metadata()
+        .map_err(|e| e.to_string())?
+        .len()
+        .saturating_sub(96 * 1024);
+    file.seek(SeekFrom::Start(start))
+        .map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(96 * 1024)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&bytes);
+    let mut lines = text.lines().rev().take(250).collect::<Vec<_>>();
+    if start > 0 {
+        lines.pop();
+    }
+    Ok(lines
+        .into_iter()
+        .rev()
+        .enumerate()
+        .map(|(id, raw)| ConsoleLine {
+            id: id as u64 + 1,
+            stream: LogStream::Stdout,
+            level: classify_log_level(raw, LogStream::Stdout),
+            text: app_core::redact_secrets(raw),
+            timestamp_utc: String::new(),
+        })
+        .collect())
+}
+
+#[tauri::command]
 fn get_server_console(
     instance_id: String,
     after_id: u64,
@@ -760,7 +977,6 @@ fn get_server_console(
 ) -> Result<(ManagedServerStatus, Vec<ConsoleLine>), String> {
     let status = state.process_manager.status(&instance_id);
     let lines = state.process_manager.console_since(&instance_id, after_id);
-    sync_runtime_status_to_db(&state, &instance_id);
     Ok((status, lines))
 }
 
@@ -825,9 +1041,7 @@ fn delete_server_instance_record(
     instance_id: String,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    if state.process_manager.is_running(&instance_id) {
-        return Err("Stop the server before removing its record".to_string());
-    }
+    require_stopped(&state, &instance_id)?;
     let mut db = state
         .db
         .lock()
@@ -920,20 +1134,32 @@ pub fn run() {
 
             let db = Database::open(&db_path)
                 .map_err(|e| format!("failed to open sqlite database: {e}"))?;
-            let _ = db.reconcile_stale_statuses();
             let _ = db.record_event(
                 "info",
                 "lifecycle",
-                "Application started (Minecraft Server Manager v0.1.0)",
+                concat!(
+                    "Application started (Minecraft Server Manager v",
+                    env!("CARGO_PKG_VERSION"),
+                    ")"
+                ),
             );
 
             app.manage(AppState {
                 db: Mutex::new(db),
+                launch_guard: Mutex::new(()),
                 process_manager: ServerProcessManager::new(),
                 portable_jdk_candidates: find_portable_jdk_candidates(),
                 default_servers_root,
             });
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.state::<AppState>().process_manager.has_children() {
+                    api.prevent_close();
+                    let _ = window.minimize();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             get_app_status,
@@ -951,6 +1177,7 @@ pub fn run() {
             restart_server,
             send_server_command,
             get_server_console,
+            external_log_tail,
             ping_local_server,
             manage_whitelist_player,
             delete_server_instance_record,
@@ -959,7 +1186,14 @@ pub fn run() {
             features::get_horizon_status,
             features::launch_horizon_solo,
             features::list_server_worlds,
+            features::add_server_world,
+            features::select_server_world,
+            features::pick_world_source,
             features::list_instance_mods,
+            catalog::browse_catalog,
+            catalog::save_catalog_pack,
+            catalog::open_pack_folder,
+            catalog::open_catalog_project,
             features::toggle_instance_mod,
             features::search_fabric_mods_online,
             features::install_fabric_mod_online,

@@ -137,22 +137,20 @@ export function RemoteDevicesPage({ isTauri }: RemoteDevicesPageProps) {
           <div className="field">
             <label>ชื่ออุปกรณ์</label>
             <input
-              placeholder="เช่น My Phone"
-              value={deviceName}
+              aria-label="Device name" value={deviceName}
               onChange={(e) => setDeviceName(e.target.value)}
             />
           </div>
           <div className="field">
             <label>Tailscale Node ID / IP (ไม่บังคับ)</label>
             <input
-              placeholder="เช่น 100.x.y.z"
-              value={nodeId}
+              aria-label="Tailscale node ID or IP" value={nodeId}
               onChange={(e) => setNodeId(e.target.value)}
             />
           </div>
           <div className="field">
             <label>สิทธิ์ (Role)</label>
-            <select value={role} onChange={(e) => setRole(e.target.value as 'viewer' | 'operator')}>
+            <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as 'viewer' | 'operator')}>
               <option value="viewer">Viewer (ดูอย่างเดียว)</option>
               <option value="operator">Operator (สั่งงานพื้นฐาน)</option>
             </select>

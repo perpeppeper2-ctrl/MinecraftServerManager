@@ -8,6 +8,7 @@ use crate::properties::parse_properties_map;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldInfo {
+    pub active: bool,
     pub instance_id: String,
     pub instance_name: String,
     pub world_name: String,
@@ -72,6 +73,7 @@ pub fn inspect_world(
     }
 
     WorldInfo {
+        active: true,
         instance_id: instance_id.to_string(),
         instance_name: instance_name.to_string(),
         world_name,
